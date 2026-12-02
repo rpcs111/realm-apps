@@ -147,7 +147,7 @@ body:not(.locked) #lock{display:none}
     <h2 id="lkH"><img class="scr" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBhZWVmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNCA0N2M1LTggOS0xNiAxNS0yNSAzLTUgNi05IDktMTEiIHN0cm9rZS13aWR0aD0iNS41Ii8+PHBhdGggZD0iTTIyIDUxYzYtOSAxMi0xOSAxOS0yOCAyLTMgNS02IDgtOCIgc3Ryb2tlLXdpZHRoPSI0LjIiLz48cGF0aCBkPSJNMzMgNTNjNC02IDgtMTIgMTMtMTggMi0yIDMtNCA1LTUiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik0xMiA0NGwyIDNNNDcgMTNjMS0xIDItMSAzLTIiIHN0cm9rZS13aWR0aD0iMiIvPjwvZz48L3N2Zz4=" alt="" width="26" height="26">DESK</h2>
     <p id="lkMsg">Enter your PIN</p>
     <form id="lkForm">
-      <input id="lkPin" type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="&bull;&bull;&bull;&bull;" aria-label="PIN">
+      <input id="lkPin" type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="&amp;bull;&amp;bull;&amp;bull;&amp;bull;" aria-label="PIN">
       <input id="lkPin2" type="password" autocomplete="new-password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="again" aria-label="PIN again" hidden>
       <div class="err" id="lkErr" role="alert"></div>
       <button class="btn" type="submit" id="lkGo">Unlock</button>
@@ -242,7 +242,7 @@ body:not(.locked) #lock{display:none}
 (function(){
 "use strict";
 function $(i){return document.getElementById(i)}
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function esc(s){return String(s).replace(/[&amp;<>"']/g,function(c){return {"&amp;":"&amp;amp;","<":"&amp;lt;",">":"&amp;gt;",'"':"&amp;quot;","'":"&amp;#39;"}[c]})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 var mq=matchMedia("(min-width:900px)");
 
@@ -312,7 +312,7 @@ function render(){
   var ul=$("list");ul.innerHTML="";
   items.filter(function(x){return showDone||!x.d}).forEach(function(x){
     var li=document.createElement("li");li.className="it"+(x.d?" done":"");li.dataset.id=x.id;
-    li.innerHTML='<input type="checkbox" aria-label="Done"'+(x.d?" checked":"")+'><div class="tx" contenteditable="true" spellcheck="true">'+esc(x.t)+(x.n?'<em>'+esc(x.n)+'</em>':'')+'</div><button class="x" type="button" aria-label="Remove">&times;</button>';
+    li.innerHTML='<input type="checkbox" aria-label="Done"'+(x.d?" checked":"")+'><div class="tx" contenteditable="true" spellcheck="true">'+esc(x.t)+(x.n?'<em>'+esc(x.n)+'</em>':'')+'</div><button class="x" type="button" aria-label="Remove">&amp;times;</button>';
     ul.appendChild(li)});
   if(!ul.children.length)ul.innerHTML='<li class="hint">All done. Nothing left to finish.</li>';
 }
@@ -324,9 +324,9 @@ $("list").addEventListener("focusout",function(e){
   var li=e.target.closest(".it"),x=find(li.dataset.id);if(!x)return;
   var em=e.target.querySelector("em"),n=em?em.textContent.trim():"";if(em)em.remove();
   var t=e.target.textContent.trim();
-  if(!t&&!n){items=items.filter(function(y){return y!==x})}else{x.t=t||n;x.n=t?n:""}
+  if(!t&amp;&amp;!n){items=items.filter(function(y){return y!==x})}else{x.t=t||n;x.n=t?n:""}
   save();render()});
-$("list").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("tx")){e.preventDefault();e.target.blur()}});
+$("list").addEventListener("keydown",function(e){if(e.key==="Enter"&amp;&amp;e.target.classList.contains("tx")){e.preventDefault();e.target.blur()}});
 $("addForm").addEventListener("submit",function(e){e.preventDefault();var v=$("addIn").value.trim();if(!v)return;items.unshift({id:uid(),t:v,n:"",d:false});$("addIn").value="";save();render()});
 $("toggleDone").onclick=function(){showDone=!showDone;render()};
 $("clearDone").onclick=function(){items=items.filter(function(x){return !x.d});save();render()};
@@ -339,7 +339,7 @@ var MSG_DEFAULT=[];
 var msgs=[],openMsg="";
 function mget(){try{return JSON.parse(localStorage.getItem(MKEY)||"{}")||{}}catch(e){return {}}}
 function mload(){var st=mget();
-  var q=location.search.match(/[?&]msg=([\w-]+):(ready|waiting)/);if(q){st[q[1]]=q[2];try{localStorage.setItem(MKEY,JSON.stringify(st))}catch(e){}}
+  var q=location.search.match(/[?&amp;]msg=([\w-]+):(ready|waiting)/);if(q){st[q[1]]=q[2];try{localStorage.setItem(MKEY,JSON.stringify(st))}catch(e){}}
   msgs=MSG_DEFAULT.map(function(m){var o={};for(var k in m)o[k]=m[k];if(st[m.id])o.status=st[m.id];return o})}
 function mrender(){$("msgList").innerHTML=msgs.map(function(m){var r=m.status==="ready";
   return '<button type="button" class="msg" data-id="'+esc(m.id)+'" aria-expanded="'+(openMsg===m.id)+'"><b>'+esc(m.title)+'</b>'+esc(r?m.readyText:m.waitingText)+'<br><span class="chip'+(r?' ready':'')+'">'+esc(r?m.readyChip:m.chip)+'</span>'+
@@ -350,9 +350,9 @@ window.AraDesk={setMessage:function(id,status){var st=mget();st[id]=status;local
 /* ---------- views, panel, apps inside Desk ---------- */
 var cur="finish",prev="finish";
 function view(v){if(v!==cur){prev=cur;cur=v}["finish","all","search","app"].forEach(function(n){$("v-"+n).classList.toggle("on",n===v)});
-  document.body.classList.toggle("framed",v==="app"||(v==="search"&&!$("studio").hidden));
+  document.body.classList.toggle("framed",v==="app"||(v==="search"&amp;&amp;!$("studio").hidden));
   if(v!=="app"){$("appHost").innerHTML=""}}
-function panel(o){$("panel").classList.toggle("open",!!o);$("scrim").classList.toggle("on",!!o&&!mq.matches);$("menuBtn").setAttribute("aria-expanded",o?"true":"false")}
+function panel(o){$("panel").classList.toggle("open",!!o);$("scrim").classList.toggle("on",!!o&amp;&amp;!mq.matches);$("menuBtn").setAttribute("aria-expanded",o?"true":"false")}
 function closeIfPhone(){if(!mq.matches)panel(0)}
 function openApp(a){
   $("appTitle").textContent=a.n;$("appFull").href=a.u;
@@ -369,7 +369,7 @@ $("allBtn").onclick=function(){view("all");closeIfPhone()};
 $("appBack").onclick=function(){view(prev==="app"?"finish":prev)};
 $("appClose").onclick=function(){view("finish")};
 $("appCount").textContent=APPS.length;$("aCount").textContent=APPS.length+" apps";
-$("groups").innerHTML=GROUPS.map(function(G){return '<details class="grp"'+(G.open?" open":"")+'><summary>'+esc(G.g.toUpperCase())+' &middot; '+G.apps.length+'</summary>'+
+$("groups").innerHTML=GROUPS.map(function(G){return '<details class="grp"'+(G.open?" open":"")+'><summary>'+esc(G.g.toUpperCase())+' &amp;middot; '+G.apps.length+'</summary>'+
   G.apps.map(function(a){return '<button type="button" class="apl'+(a.ic?' has-ic':'')+'" data-u="'+esc(a.u)+'">'+(a.ic?'<img class="aic" src="'+IC[a.ic]+'" alt="" width="18" height="18">':'')+esc(a.n)+'</button>'}).join("")+'</details>'}).join("");
 $("allGrid").innerHTML=GROUPS.map(function(G){return '<h3>'+esc(G.g.toUpperCase())+'</h3><div class="tiles">'+
   G.apps.map(function(a){return '<button type="button" class="tile'+(a.key?" key":"")+'" data-u="'+esc(a.u)+'">'+(a.ic?'<img class="tic" src="'+IC[a.ic]+'" alt="" width="44" height="44">':'')+'<b>'+esc(a.n)+'</b><span>'+esc(a.s)+'</span></button>'}).join("")+'</div>'}).join("");
@@ -382,7 +382,7 @@ function search(q){
   lastQ=q;var ql=q.trim().toLowerCase(),out=[];
   if(ql){
     items.forEach(function(x){if((x.t+" "+x.n).toLowerCase().indexOf(ql)>=0)out.push('<div class="r"><b>'+(x.d?"DONE":"TO FINISH")+'</b>'+hl(x.t,ql)+(x.n?' <span style="color:var(--mut)">'+hl(x.n,ql)+'</span>':'')+'</div>')});
-    APPS.forEach(function(a){if((a.n+" "+a.s+" "+a.g).toLowerCase().indexOf(ql)>=0)out.push('<button type="button" class="r" data-u="'+esc(a.u)+'"><b>APP &middot; '+esc(a.g.toUpperCase())+'</b>'+hl(a.n,ql)+' <span style="color:var(--mut)">'+hl(a.s,ql)+'</span></button>')});
+    APPS.forEach(function(a){if((a.n+" "+a.s+" "+a.g).toLowerCase().indexOf(ql)>=0)out.push('<button type="button" class="r" data-u="'+esc(a.u)+'"><b>APP &amp;middot; '+esc(a.g.toUpperCase())+'</b>'+hl(a.n,ql)+' <span style="color:var(--mut)">'+hl(a.s,ql)+'</span></button>')});
   }
   $("sRes").innerHTML=out.length?out.join(""):'<div class="hint">'+(ql?"Nothing on Desk matches. Try Search Studio below.":"Type something to search.")+'</div>';
   $("sCount").textContent=ql?(out.length+" on Desk"):"";
@@ -410,11 +410,11 @@ function lockUI(){
   var L=lget(),setup=!L||!L.h;
   $("lkMsg").textContent=setup?"First time on this device: choose a PIN (4 to 8 digits)":"Enter your PIN";
   $("lkPin2").hidden=!setup;$("lkGo").textContent=setup?"Set PIN":"Unlock";$("lkErr").textContent="";
-  $("lkBio").hidden=!(bioOK&&L&&L.cred);
-  $("lkBioSet").innerHTML=bioOK?(L&&L.cred?'Fingerprint or face unlock is on. <button type="button" id="bioOff">Turn off</button><br>':(L&&L.h?'<button type="button" id="bioOn">Turn on fingerprint or face unlock</button> (after you unlock with your PIN)<br>':'')):"";
+  $("lkBio").hidden=!(bioOK&amp;&amp;L&amp;&amp;L.cred);
+  $("lkBioSet").innerHTML=bioOK?(L&amp;&amp;L.cred?'Fingerprint or face unlock is on. <button type="button" id="bioOff">Turn off</button><br>':(L&amp;&amp;L.h?'<button type="button" id="bioOn">Turn on fingerprint or face unlock</button> (after you unlock with your PIN)<br>':'')):"";
 }
 function lock(){locked=true;document.body.classList.add("locked");$("lkPin").value="";$("lkPin2").value="";lockUI();$("appHost").innerHTML="";var s=$("studio");s.hidden=true;s.innerHTML="";if(cur==="app")view("finish");setTimeout(function(){try{$("lkPin").focus()}catch(e){}},50)}
-function unlock(){locked=false;fails=0;document.body.classList.remove("locked");last=Date.now();var L=lget();if(L&&L.wantBio&&!L.cred){L.wantBio=false;lset(L);bioEnrol()}}
+function unlock(){locked=false;fails=0;document.body.classList.remove("locked");last=Date.now();var L=lget();if(L&amp;&amp;L.wantBio&amp;&amp;!L.cred){L.wantBio=false;lset(L);bioEnrol()}}
 $("lkForm").addEventListener("submit",function(e){e.preventDefault();
   var p=$("lkPin").value.trim(),L=lget(),err=$("lkErr");
   if(Date.now()<until){err.textContent="Too many tries. Wait a few seconds.";return}
@@ -432,7 +432,7 @@ function bioEnrol(){
   .catch(function(){toastLock("Fingerprint or face unlock was not set up.");return false})}
 function bioUnlock(){var L=lget();if(!L||!L.cred)return;
   navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:unb64u(L.cred),transports:["internal"]}],userVerification:"required",timeout:60000}})
-  .then(function(a){if(a&&a.response&&(new Uint8Array(a.response.authenticatorData)[32]&4))unlock();else $("lkErr").textContent="Not verified. Use your PIN."})
+  .then(function(a){if(a&amp;&amp;a.response&amp;&amp;(new Uint8Array(a.response.authenticatorData)[32]&amp;4))unlock();else $("lkErr").textContent="Not verified. Use your PIN."})
   .catch(function(){$("lkErr").textContent="Not unlocked. Use your PIN."})}
 function toastLock(t){var e=$("lkErr");if(e)e.textContent=t}
 $("lkBio").onclick=bioUnlock;
@@ -447,10 +447,10 @@ $("lockSettings").onclick=function(){lock()};
 function act(){last=Date.now()}
 ["pointerdown","keydown","touchstart","wheel","scroll"].forEach(function(t){addEventListener(t,act,{passive:true,capture:true})});
 function hookFrame(f){try{var w=f.contentWindow;["pointerdown","keydown","touchstart","wheel","scroll"].forEach(function(t){w.addEventListener(t,act,{passive:true,capture:true})})}catch(e){}}
-setInterval(function(){if(!locked&&Date.now()-last>IDLE)lock()},15000);
-document.addEventListener("visibilitychange",function(){if(document.hidden&&!locked)lock()});
+setInterval(function(){if(!locked&amp;&amp;Date.now()-last>IDLE)lock()},15000);
+document.addEventListener("visibilitychange",function(){if(document.hidden&amp;&amp;!locked)lock()});
 addEventListener("pagehide",function(){if(!locked)lock()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!locked)panel(0)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&amp;&amp;!locked)panel(0)});
 window.__deskTest={idle:function(ms){last=Date.now()-ms}};
 
 /* Device: js/realm-device.js (?d= > saved > phone model > wide screen = Desktop > this page's own device). */
@@ -465,7 +465,7 @@ $("deskSave").onclick=function(){save();tmsg("Saved \u2713")};
 /* Android Chrome repeats cumulative results ("hi","hi there","hi there ara"): rebuild from scratch on every event,
    keep FINAL results only, drop a result that just repeats/extends the previous one, and send ONE line once. */
 function joinFinal(res){var parts=[];for(var i=0;i<res.length;i++){if(!res[i].isFinal)continue;var t=String(res[i][0].transcript||"").trim();if(!t)continue;
-  var p=parts.length?parts[parts.length-1]:"";if(p&&t.toLowerCase().indexOf(p.toLowerCase())===0)parts[parts.length-1]=t;else if(p&&p.toLowerCase().indexOf(t.toLowerCase())===0){}else parts.push(t)}
+  var p=parts.length?parts[parts.length-1]:"";if(p&amp;&amp;t.toLowerCase().indexOf(p.toLowerCase())===0)parts[parts.length-1]=t;else if(p&amp;&amp;p.toLowerCase().indexOf(t.toLowerCase())===0){}else parts.push(t)}
   return parts.join(" ").replace(/\s+/g," ").trim()}
 /* "Sent" only after NoteRelay emits landed for this note. A failed call stays queued and retries itself. */
 var araPending={},araGen=0,araHooked=false;
@@ -476,7 +476,7 @@ function araRelayEv(ev){
   if(ev.state==="landed"){
     var list=ev.landed||[];
     for(i=0;i<list.length;i++){
-      n=list[i]&&list[i].noteId;item=n&&araPending[n];if(!item)continue;
+      n=list[i]&amp;&amp;list[i].noteId;item=n&amp;&amp;araPending[n];if(!item)continue;
       delete araPending[n];
       if(item.gen!==araGen)continue;
       tmsg("Saved on this device and sent to Ara\u2019s inbox.");
@@ -493,7 +493,7 @@ function araWaitingId(body){
   for(var i=0;i<raw.length;i++){
     var x=raw[i];if(!x||x.who!=="ara"||typeof x.text!=="string")continue;
     var nl=x.text.indexOf("\n");
-    if(nl>=0&&x.text.slice(nl+1)===body)return x.noteId||"";
+    if(nl>=0&amp;&amp;x.text.slice(nl+1)===body)return x.noteId||"";
   }
   return "";
 }
@@ -501,7 +501,7 @@ function sendAra(t){t=String(t||"").trim();if(!t)return false;var who=document.b
   var id="desk_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   var body="[Desk · "+DEVL+" · "+who+"] "+t;
   if(!window.NoteRelay){tmsg("Relay not loaded: saved nothing.");return false;}
-  if(!araHooked&&typeof NoteRelay.onChange==="function"){NoteRelay.onChange(araRelayEv);araHooked=true;}
+  if(!araHooked&amp;&amp;typeof NoteRelay.onChange==="function"){NoteRelay.onChange(araRelayEv);araHooked=true;}
   var waiting=araWaitingId(body);
   if(waiting){
     if(!araPending[waiting])araPending[waiting]={t:t,gen:araGen};
@@ -528,7 +528,7 @@ $("talkMic").onclick=function(){if(!SRC){tmsg("This browser has no mic typing. T
 load();render();mload();mrender();
 bioCheck().then(function(ok){bioOK=!!ok;lockUI()});
 lock();
-if(/[?&]panel=1/.test(location.search))panel(1);
+if(/[?&amp;]panel=1/.test(location.search))panel(1);
 })();
 </script>
 <script src="js/note-relay.js?v=2026.10.20-t80u"></script>
