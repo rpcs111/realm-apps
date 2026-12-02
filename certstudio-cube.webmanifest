@@ -3,7 +3,7 @@
   "name": "Cert Studio",
   "short_name": "Cert Studio",
   "description": "Cert Studio",
-  "start_url": "./certstudio.html?go=1",
+  "start_url": "./cert.html",
   "scope": "./certstudio.html",
   "display": "standalone",
   "background_color": "#000000",
