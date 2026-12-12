@@ -1,7 +1,8 @@
 /* Cert Studio roof drafts layer (12 Dec 2026).
    1. Drafts is one simple step: a big Save-now button with a plain saved line, and every row opens with one tap.
    2. Opening a draft from anywhere (Drafts tab, Start list, Amend) lands straight on the Anchor plan, whole plan fitted,
-      sheets closed, tabs and Amend one tap away. View only: it never changes the draft data format.
+      sheets closed, tabs, Amend and Fit view one tap away. View only: it never changes the draft data format.
+   Start list and Amend open the Drive copy the row names (exact file, same as the app always did), never a guess by address.
    Adds no Delete / Clear / bin / x control. Edits no protected file: it sits on top as its own script. */
 (function () {
   'use strict';
@@ -10,24 +11,38 @@
   function $(id) { return document.getElementById(id); }
   function app() { return document.querySelector('.app'); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-  function same(a, b) { a = norm(a); b = norm(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
+  /* exact match only (after tidying case, spaces and punctuation): "10 Smith St" never matches "10 Smith St, Rear Block" */
+  function same(a, b) { a = norm(a); b = norm(b); return !!a && a === b; }
   function siteNow() { var s = $('site'); return s ? String(s.value || '').trim() : ''; }
   function hm(t) { try { return new Date(t).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
+  function shortScreen() { return window.innerHeight <= 480; }
 
   var css =
     '#rdHead{max-width:46rem;margin:0 0 14px;display:flex;flex-direction:column;gap:8px}' +
+    '#rdHead.rd-below{margin:14px 0 0}' +
     '#rdSave{min-height:52px;min-width:44px;width:100%;border:0;border-radius:10px;background:#22c55e;color:#06210f;font:700 17px/1.2 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '#rdSave[aria-disabled="true"]{background:#2C3A3C;color:#98A8A5}' +
     '.rd-line{margin:0;font-size:14px;line-height:1.4;color:var(--muted,#98A8A5)}' +
     '.rd-line b{color:var(--ink,#E6ECEA)}' +
     '#draftsPane .drafts-row{min-height:60px;padding:12px 14px}' +
     '#draftsPane .drafts-row .rd-go{font-size:13px;color:#4ade80;font-weight:600}' +
+    /* short screens (roof, phone on its side): the list comes first, Save sits just under it */
+    '@media (max-height:480px){#draftsPane .drafts-lead{display:none}#draftsPane .drafts-head{font-size:20px;margin:0 0 6px}#draftsPane.on{padding-top:8px}}' +
+    '#rdFit{min-height:44px;min-width:52px;padding:0 12px;border:1px solid #22c55e;border-radius:22px;background:transparent;color:#4ade80;font:600 15px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}' +
+    /* Fit is a plan control: shown on the Anchor plan tab only, so the Drafts and Certificate top bars keep their rows */
+    '.app.draftsmode #rdFit,.app.certmode #rdFit,.app.mergemode #rdFit{display:none}' +
     '#rdToast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);' +
       'padding:10px 14px;border-radius:10px;background:rgba(10,18,16,.94);color:#E6ECEA;border:1px solid #22c55e;font:14px/1.35 system-ui,sans-serif;' +
       'pointer-events:none;opacity:0;transition:opacity .25s}' +
     '#rdToast.on{opacity:1}';
 
   /* ---------- 1. Drafts: one simple step ---------- */
+  function placeHead(h, pane) {
+    var list = pane.querySelector('.drafts-list');
+    if (!list) return;
+    if (shortScreen()) { if (list.nextSibling !== h) pane.insertBefore(h, list.nextSibling); h.classList.add('rd-below'); }
+    else { if (h.nextSibling !== list) pane.insertBefore(h, list); h.classList.remove('rd-below'); }
+  }
   function head() {
     var pane = $('draftsPane'); if (!pane) return;
     var lead = pane.querySelector('.drafts-lead');
@@ -36,10 +51,10 @@
     if (!h) {
       h = document.createElement('div'); h.id = 'rdHead';
       h.innerHTML = '<button type="button" id="rdSave"></button><p class="rd-line" id="rdSaved"></p><p class="rd-line" id="rdCheck"></p>';
-      var list = pane.querySelector('.drafts-list');
-      pane.insertBefore(h, list || null);
-      $('rdSave').addEventListener('click', saveNow);
+      pane.appendChild(h);
+      h.querySelector('#rdSave').addEventListener('click', saveNow);
     }
+    placeHead(h, pane);
     var site = siteNow(), b = $('rdSave');
     b.textContent = site ? '\uD83D\uDCBE Save this draft now' : '\uD83D\uDCBE Save draft';
     b.setAttribute('aria-disabled', site ? 'false' : 'true');
@@ -50,7 +65,7 @@
       $('rdSaved').innerHTML = '';
       $('rdSaved').appendChild(document.createTextNode(RD.savedAt ? 'Saved on this device at ' + hm(RD.savedAt) + ': ' : 'Auto-save is on for '));
       var bb = document.createElement('b'); bb.textContent = site; $('rdSaved').appendChild(bb);
-      $('rdCheck').textContent = 'You can check this: it is the row below marked Last edited, newest first.';
+      $('rdCheck').textContent = shortScreen() ? 'You can check this: it is the row above marked Last edited, newest first.' : 'You can check this: it is the row below marked Last edited, newest first.';
     }
   }
   function saveNow() {
@@ -72,19 +87,19 @@
 
   /* ---------- 2. Land straight on the Anchor plan ---------- */
   function closeSheets() {
+    var am = $('am');
+    if (am && getComputedStyle(am).display !== 'none') {
+      var bs = am.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) if ((bs[i].textContent || '').trim() === 'Close') { bs[i].click(); break; }
+    }
     var heads = document.querySelectorAll('b');
-    var ids = ['am'];
-    ids.forEach(function (id) {
-      var box = $(id); if (!box || getComputedStyle(box).display === 'none') return;
-      var bs = box.querySelectorAll('button');
-      for (var i = 0; i < bs.length; i++) if ((bs[i].textContent || '').trim() === 'Close') { bs[i].click(); return; }
-    });
     for (var j = 0; j < heads.length; j++) {
       if ((heads[j].textContent || '') !== 'Cert Studio - start here') continue;
       var row = heads[j].parentNode, bs2 = row ? row.querySelectorAll('button') : [];
       for (var k = 0; k < bs2.length; k++) if ((bs2[k].textContent || '').trim() === 'Close' && bs2[k].offsetParent) { bs2[k].click(); break; }
     }
   }
+  /* view only: the same reset the side panel's Fit view uses (never the aerial's "Fit to frame", which moves the aerial) */
   function fit() {
     try { var v = window.__symLayer && window.__symLayer.view; if (v && v.reset) v.reset(); } catch (e) {}
     var st = document.querySelector('.stage'); if (st) { st.scrollTop = 0; st.scrollLeft = 0; }
@@ -96,56 +111,74 @@
     t.textContent = msg; t.classList.add('on');
     clearTimeout(RD.tt); RD.tt = setTimeout(function () { t.classList.remove('on'); }, 4200);
   }
-  function land(site) {
-    closeSheets();
+  function toPlan() {
     try { if (window.csDrafts && csDrafts.show && app() && app().classList.contains('draftsmode')) csDrafts.show(false); } catch (e) {}
     try { if (typeof showMerge === 'function') showMerge(false); } catch (e) {}
     var tp = $('tabPlan'); if (tp && !tp.classList.contains('active')) tp.click();
+  }
+  function land(site) {
+    closeSheets();
+    toPlan();
     fit();
     requestAnimationFrame(fit); setTimeout(fit, 350); setTimeout(fit, 900);
     RD.lands++; RD.last = { site: site || siteNow(), at: Date.now() };
-    toast('Opened ' + (site || siteNow() || 'the draft') + ' on the anchor plan. Tap \u270E Amend to change anything.');
+    toast('Opened ' + (siteNow() || site || 'the draft') + ' on the anchor plan. \u270E Amend to change, \u2922 Fit to see it all.');
   }
   RD.land = land;
   /* wait until the app has really swapped the job in, then land */
-  function waitThenLand(site) {
+  function waitThenLand(site, pre) {
     var n = 0; clearInterval(RD.iv);
     RD.iv = setInterval(function () {
       n++;
       var err = document.querySelector('#draftsPane .drafts-error:not([hidden])');
       if (err && err.textContent) { clearInterval(RD.iv); return; }
-      var a = app(), inDrafts = a && a.classList.contains('draftsmode');
-      if ((!inDrafts && same(siteNow(), site)) || n > 66) { clearInterval(RD.iv); if (n <= 66) land(site); }
+      var a = app(), inDrafts = a && a.classList.contains('draftsmode'), now = siteNow();
+      var swapped = same(now, site) || (pre != null && now && now !== pre);
+      if ((!inDrafts && swapped) || n > 80) { clearInterval(RD.iv); if (n <= 80) land(site); }
     }, 150);
   }
 
+  /* Start list "Open draft" and Amend "Open": the row names one Drive file. Open exactly that file (by its Drive id,
+     the n-th file of that exact name when names repeat) with the same loader the Drafts tab uses. */
+  function rowName(r) { return ((r.querySelector('b') || {}).textContent || ''); }
+  function openByName(b, nm) {
+    var box = b.closest('.r').parentNode, rs = box ? box.querySelectorAll('.r') : [], nth = 0;
+    for (var i = 0; i < rs.length; i++) { if (rs[i] === b.closest('.r')) break; if (rowName(rs[i]) === nm) nth++; }
+    var pre = siteNow();
+    var fallback = function () { RD.bypass = true; try { b.click(); } finally { RD.bypass = false; } };
+    var site = nm.replace(/^DRAFT\s*\u00B7\s*/i, '').replace(/\.json$/i, '');
+    toast('Opening ' + site + '\u2026');
+    try {
+      google.script.run.withSuccessHandler(function (a) {
+        var hit = null, k = 0;
+        (Array.isArray(a) ? a : []).forEach(function (x) { if (x && String(x.name || '') === nm) { if (k === nth && !hit) hit = x; k++; } });
+        if (!hit || !hit.id || !(window.csDrafts && csDrafts.open)) { fallback(); return; }
+        closeSheets();
+        try { csDrafts.open({ id: hit.id, driveId: hit.id, site: site, updatedAt: hit.at || 0 }); } catch (e) { fallback(); return; }
+        waitThenLand(site, pre);
+      }).withFailureHandler(fallback).amendDraftList();
+    } catch (e) { fallback(); }
+  }
+
   function onClick(e) {
+    if (RD.bypass) return;
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     var row = t.closest('#draftsPane .drafts-row');
-    if (row) { var s = (row.querySelector('.drafts-site') || {}).textContent || ''; waitThenLand(s); return; }
-    /* Start list "Open draft" and Amend's "Open": open it directly (one tap) with the same loader the Drafts tab uses,
-       not through the Amend sheet two-step, so the address, plan and certificate all swap together */
+    if (row) { var s = (row.querySelector('.drafts-site') || {}).textContent || ''; waitThenLand(s, null); return; }
     var b = t.closest('button'), bt = b ? (b.textContent || '').trim() : '';
     if (b && (bt === 'Open draft' || bt === 'Open') && b.closest('.r')) {
-      var nm = ((b.closest('.r').querySelector('b') || {}).textContent || '').replace(/^DRAFT\s*\u00B7\s*/i, '').replace(/\.json$/i, '');
-      var jobs = []; try { jobs = (window.csDrafts && csDrafts.list) ? csDrafts.list() : []; } catch (x) {}
-      for (var i = 0; i < jobs.length; i++) {
-        if (same(jobs[i].site, nm) && (jobs[i].data || jobs[i].driveId)) {
-          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-          closeSheets();
-          try { csDrafts.open(jobs[i]); } catch (x2) {}
-          waitThenLand(jobs[i].site);
-          return;
-        }
-      }
+      var nm = rowName(b.closest('.r'));
+      if (!nm || !(window.google && google.script && google.script.run)) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      openByName(b, nm);
     }
   }
 
-  /* Amend's own "Open an incomplete cert" path: when it reports the draft is open, land on the plan */
+  /* fallback only: when Amend's own open reports the draft is open, land on the plan */
   function watchAmend() {
     var am = $('am'); if (!am || am.__rdw) return !!am; am.__rdw = true;
     new MutationObserver(function () {
-      var m = am.querySelector('.msg'), txt = '';
+      var txt = '';
       var ms = am.querySelectorAll('.msg'); for (var i = 0; i < ms.length; i++) if (/^Opened the draft for /.test(ms[i].textContent)) txt = ms[i].textContent;
       if (txt && txt !== RD.amMsg && getComputedStyle(am).display !== 'none') {
         RD.amMsg = txt;
@@ -156,12 +189,25 @@
     return true;
   }
 
+  /* Fit view in the top bar next to Start / list: always on screen, one tap, view only */
+  function fitButton() {
+    if ($('rdFit')) return true;
+    var rsb = $('rsb'); if (!rsb || !rsb.parentNode) return false;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'rdFit'; b.textContent = '\u2922 Fit';
+    b.title = 'Fit view: the whole plan on the screen'; b.setAttribute('aria-label', 'Fit view');
+    b.addEventListener('click', function () { toPlan(); fit(); requestAnimationFrame(fit); });
+    rsb.parentNode.insertBefore(b, rsb.nextSibling);
+    return true;
+  }
+
   function init() {
     var st = document.createElement('style'); st.id = 'roofDraftCss'; st.textContent = css; document.head.appendChild(st);
     document.addEventListener('click', onClick, true);
+    window.addEventListener('resize', function () { var h = $('rdHead'), p = $('draftsPane'); if (h && p) head(); });
     var tries = 0;
     (function go() {
-      var pane = $('draftsPane'), ok = watchAmend();
+      var pane = $('draftsPane'), ok = watchAmend(), fb = fitButton();
       if (window.csDrafts && csDrafts.show && !RD.wrapped) {
         RD.wrapped = true;
         var orig = csDrafts.show;
@@ -173,10 +219,8 @@
         if (list) new MutationObserver(function () { decorate(); }).observe(list, { childList: true });
         decorate();
       }
-      var td = $('tabDrafts'); if (td && !td.__rd) { td.__rd = true; td.addEventListener('click', function () { setTimeout(decorate, 0); }); }
-      if ((!pane || !ok) && tries++ < 150) setTimeout(go, 200);
+      if ((!pane || !ok || !fb) && tries++ < 150) setTimeout(go, 200);
     })();
-    /* the Drafts pane may be created on first open */
     var td2 = $('tabDrafts'); if (td2) td2.addEventListener('click', function () { setTimeout(function () { var p = $('draftsPane'); if (p && !p.__rdo) { p.__rdo = true; var l = p.querySelector('.drafts-list'); if (l) new MutationObserver(decorate).observe(l, { childList: true }); } decorate(); }, 0); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
