@@ -58,19 +58,59 @@
     var site = siteNow(), b = $('rdSave');
     b.textContent = site ? '\uD83D\uDCBE Save this draft now' : '\uD83D\uDCBE Save draft';
     b.setAttribute('aria-disabled', site ? 'false' : 'true');
+    var res = RD.result && same(RD.result.site, site) ? RD.result : null;
     if (!site) {
       $('rdSaved').textContent = 'Why not: there is no site address yet. Type the address on the anchor plan first \u2014 drafts are filed under it.';
       $('rdCheck').textContent = '';
+    } else if (res && !res.ok) {
+      $('rdSaved').textContent = res.why;
+      $('rdCheck').textContent = '';
+    } else if (res && res.ok) {
+      $('rdSaved').innerHTML = '';
+      $('rdSaved').appendChild(document.createTextNode('Saved on this device at ' + hm(res.at) + ': '));
+      var bs = document.createElement('b'); bs.textContent = site; $('rdSaved').appendChild(bs);
+      $('rdCheck').textContent = shortScreen() ? 'You can check this: it is the row above marked Last edited, newest first.' : 'You can check this: it is the row below marked Last edited, newest first.';
     } else {
       $('rdSaved').innerHTML = '';
-      $('rdSaved').appendChild(document.createTextNode(RD.savedAt ? 'Saved on this device at ' + hm(RD.savedAt) + ': ' : 'Auto-save is on for '));
+      $('rdSaved').appendChild(document.createTextNode('Auto-save is on for '));
       var bb = document.createElement('b'); bb.textContent = site; $('rdSaved').appendChild(bb);
-      $('rdCheck').textContent = shortScreen() ? 'You can check this: it is the row above marked Last edited, newest first.' : 'You can check this: it is the row below marked Last edited, newest first.';
+      $('rdCheck').textContent = 'You can check this: after a change, press Save and the row marked Last edited, newest first, moves to the top.';
     }
   }
+  /* ---- Save, with a read-back: it only says "Saved" after the stored job really is newer and really is the top row ---- */
+  function storeJobs() {
+    try { var o = JSON.parse(localStorage.getItem((window.csDrafts && csDrafts.storeKey) || 'realm-draft-jobs') || 'null'); return o && Array.isArray(o.jobs) ? o.jobs : (Array.isArray(o) ? o : []); } catch (e) { return []; }
+  }
+  function findJob(jobs, site) {
+    var key = ''; try { key = csDrafts.jobKey(site); } catch (e) {}
+    for (var i = 0; i < jobs.length; i++) { var j = jobs[i]; if (j && ((key && j.id === key) || same(j.site, site))) return j; }
+    return null;
+  }
+  function topJob(jobs) {
+    var best = null;
+    for (var i = 0; i < jobs.length; i++) {
+      var j = jobs[i]; if (!j || !(j.site || j.name)) continue;
+      try { if (csDrafts.isFinal && csDrafts.isFinal(j)) continue; } catch (e) {}
+      if (!best || (+j.updatedAt || 0) > (+best.updatedAt || 0)) best = j;
+    }
+    return best;
+  }
+  /* a real edit = a typed or changed field, or a tap/drag on the plan, by the person, since the draft opened */
+  function markDirty(e) { if (e && e.isTrusted && !(e.target && e.target.closest && e.target.closest('#draftsPane, #rdToast'))) RD.dirty = true; }
   function saveNow() {
-    if (!siteNow()) { head(); return; }
-    try { if (window.csDrafts && csDrafts.upsert) csDrafts.upsert(); RD.savedAt = Date.now(); } catch (e) { RD.savedAt = 0; }
+    var site = siteNow();
+    if (!site) { head(); return; }
+    var why = '';
+    var before = findJob(storeJobs(), site), beforeAt = before ? (+before.updatedAt || 0) : 0;
+    if (!RD.dirty) {
+      why = 'Why not: nothing changed since this draft opened, so nothing new was saved.';
+    } else {
+      try { if (window.csDrafts && csDrafts.upsert) csDrafts.upsert(); } catch (e) {}
+      var jobs = storeJobs(), after = findJob(jobs, site), top = topJob(jobs);
+      if (after && (+after.updatedAt || 0) > beforeAt && top === after) { RD.result = { ok: true, site: site, at: +after.updatedAt }; RD.dirty = false; }
+      else why = 'Why not: this device kept a different saved copy of this job, so your change was not written and nothing was saved. Open the draft again from Start / list, make the change and save.';
+    }
+    if (why) RD.result = { ok: false, site: site, why: why };
     try { if (window.csDrafts && csDrafts.show) csDrafts.show(true); } catch (e) {}
     decorate();
   }
@@ -122,19 +162,23 @@
     fit();
     requestAnimationFrame(fit); setTimeout(fit, 350); setTimeout(fit, 900);
     RD.lands++; RD.last = { site: site || siteNow(), at: Date.now() };
+    RD.result = null; RD.dirty = false; setTimeout(function () { RD.dirty = false; }, 1200);
     toast('Opened ' + (siteNow() || site || 'the draft') + ' on the anchor plan. \u270E Amend to change, \u2922 Fit to see it all.');
   }
   RD.land = land;
   /* wait until the app has really swapped the job in, then land */
+  /* The app's own write guard treats a Drafts-row tap as "loading a saved job" (not an edit) and lets the loaded copy be
+     kept. Start list / Amend opens are the same kind of load, so tell the guard the same way, for exactly as long as the load runs. */
+  function loading(on) { try { if (window.csRedo && csRedo.state) csRedo.state.loading = !!on; } catch (e) {} }
   function waitThenLand(site, pre) {
     var n = 0; clearInterval(RD.iv);
     RD.iv = setInterval(function () {
       n++;
       var err = document.querySelector('#draftsPane .drafts-error:not([hidden])');
-      if (err && err.textContent) { clearInterval(RD.iv); return; }
+      if (err && err.textContent) { clearInterval(RD.iv); loading(false); return; }
       var a = app(), inDrafts = a && a.classList.contains('draftsmode'), now = siteNow();
       var swapped = same(now, site) || (pre != null && now && now !== pre);
-      if ((!inDrafts && swapped) || n > 80) { clearInterval(RD.iv); if (n <= 80) land(site); }
+      if ((!inDrafts && swapped) || n > 80) { clearInterval(RD.iv); setTimeout(function () { loading(false); }, 400); if (n <= 80) land(site); }
     }, 150);
   }
 
@@ -154,7 +198,10 @@
         (Array.isArray(a) ? a : []).forEach(function (x) { if (x && String(x.name || '') === nm) { if (k === nth && !hit) hit = x; k++; } });
         if (!hit || !hit.id || !(window.csDrafts && csDrafts.open)) { fallback(); return; }
         closeSheets();
-        try { csDrafts.open({ id: hit.id, driveId: hit.id, site: site, updatedAt: hit.at || 0 }); } catch (e) { fallback(); return; }
+        loading(true);
+        try { csDrafts.open({ id: hit.id, driveId: hit.id, site: site, updatedAt: hit.at || 0 }); } catch (e) { loading(false); fallback(); return; }
+        /* the app's open() clears the flag as soon as it returns, but a Drive copy arrives a moment later: hold it until it has landed */
+        loading(true);
         waitThenLand(site, pre);
       }).withFailureHandler(fallback).amendDraftList();
     } catch (e) { fallback(); }
@@ -204,6 +251,8 @@
   function init() {
     var st = document.createElement('style'); st.id = 'roofDraftCss'; st.textContent = css; document.head.appendChild(st);
     document.addEventListener('click', onClick, true);
+    ['input', 'change'].forEach(function (ev) { document.addEventListener(ev, markDirty, true); });
+    document.addEventListener('pointerup', function (e) { if (e.target && e.target.id === 'c') markDirty(e); }, true);
     window.addEventListener('resize', function () { var h = $('rdHead'), p = $('draftsPane'); if (h && p) head(); });
     var tries = 0;
     (function go() {

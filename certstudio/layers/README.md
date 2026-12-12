@@ -19,3 +19,5 @@ Start list and Amend opens now use the same loader as the Drafts tab (one tap, n
 Rules kept: no Delete, Clear, bin or cross control is added; the saved draft format is unchanged; no protected file is touched; every new control is at least 44px.
 
 How to build a test copy: insert the file as `<script id="csRoofDraftLayer">...</script>` just before `</body>` of the gated Cert Studio copy, after its other layers.
+
+5. **Save tells the truth.** "Save this draft now" only prints "Saved on this device at …" (and the "You can check this" line) after it reads the job back from the device and sees that its last-edited time moved on and that it is now the top row. If nothing was changed since the draft opened it says "Why not: nothing changed since this draft opened, so nothing new was saved." If the device refused the write it says so plainly and saves nothing claimed. Start list and Amend opens now hold the app's own "loading a saved job" flag until the Drive copy has landed (the same flag a Drafts row tap uses), so edits made after opening a draft are kept and the job moves to the top.
