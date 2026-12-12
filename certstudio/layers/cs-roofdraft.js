@@ -180,20 +180,27 @@
     t.textContent = msg; t.classList.add('on');
     clearTimeout(RD.tt); RD.tt = setTimeout(function () { t.classList.remove('on'); }, 4200);
   }
+  /* run our own clicks (Fit view, switching to the plan tab, closing sheets) without counting them as the person acting */
+  function synth(fn) { var was = RD._synth; RD._synth = true; try { return fn(); } finally { RD._synth = was; } }
+  function acted(e) {
+    if (RD._synth || !RD.rt) return;
+    if (e && e.target && e.target.closest && e.target.closest('#rdToast')) return;
+    RD.acted = true; clearTimeout(RD.rt); RD.rt = 0;
+  }
   function toPlan() {
     try { if (window.csDrafts && csDrafts.show && app() && app().classList.contains('draftsmode')) csDrafts.show(false); } catch (e) {}
     try { if (typeof showMerge === 'function') showMerge(false); } catch (e) {}
     var tp = $('tabPlan'); if (tp && !tp.classList.contains('active')) tp.click();
   }
   function land(site) {
-    closeSheets();
-    toPlan();
+    synth(function () { closeSheets(); toPlan(); });
     fit();
     requestAnimationFrame(fit); setTimeout(fit, 350); setTimeout(fit, 900);
     RD.lands++; RD.last = { site: site || siteNow(), at: Date.now() };
     RD.result = null; RD.acted = false; rebase();
     /* let the app finish tidying the opened job, then take the copy again unless the person has already started changing it */
-    setTimeout(function () { if (!RD.acted) rebase(); }, 900);
+    clearTimeout(RD.rt);
+    RD.rt = setTimeout(function () { RD.rt = 0; if (!RD.acted) rebase(); }, 900);
     toast('Opened ' + (siteNow() || site || 'the draft') + ' on the anchor plan. \u270E Amend to change, \u2922 Fit to see it all.');
   }
   RD.land = land;
@@ -274,7 +281,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.id = 'rdFit'; b.textContent = '\u2922 Fit';
     b.title = 'Fit view: the whole plan on the screen'; b.setAttribute('aria-label', 'Fit view');
-    b.addEventListener('click', function () { toPlan(); fit(); requestAnimationFrame(fit); });
+    b.addEventListener('click', function () { synth(function () { toPlan(); fit(); requestAnimationFrame(fit); }); });
     rsb.parentNode.insertBefore(b, rsb.nextSibling);
     return true;
   }
@@ -282,6 +289,7 @@
   function init() {
     var st = document.createElement('style'); st.id = 'roofDraftCss'; st.textContent = css; document.head.appendChild(st);
     document.addEventListener('click', onClick, true);
+    ['click', 'pointerdown', 'touchstart', 'keydown', 'input', 'change'].forEach(function (ev) { document.addEventListener(ev, acted, true); });
     ['input', 'change'].forEach(function (ev) { document.addEventListener(ev, markDirty, true); });
     document.addEventListener('pointerup', function (e) { if (e.target && e.target.id === 'c') markDirty(e); }, true);
     window.addEventListener('resize', function () { var h = $('rdHead'), p = $('draftsPane'); if (h && p) head(); });
