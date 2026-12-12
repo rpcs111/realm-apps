@@ -95,19 +95,48 @@
     }
     return best;
   }
-  /* a real edit = a typed or changed field, or a tap/drag on the plan, by the person, since the draft opened */
-  function markDirty(e) { if (e && e.isTrusted && !(e.target && e.target.closest && e.target.closest('#draftsPane, #rdToast'))) RD.dirty = true; }
+  /* "Changed" is decided by comparing the whole job now (site, plan, stamps, rotation, aerial, certificate fields)
+     with a copy taken when it landed, so typing, buttons and Speak all count and Fit view / tab changes do not.
+     Times that move by themselves (updatedAt, savedAt) are left out. */
+  function jobSig() {
+    try {
+      var sn = window.csRedo && csRedo.snapLive ? csRedo.snapLive() : null; if (!sn) return null;
+      var t = JSON.stringify(sn, function (k, v) { return (k === 'updatedAt' || k === 'savedAt' || k === 'builtAt') ? undefined : v; });
+      var h1 = 5381, h2 = 52711;
+      for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = ((h1 * 33) ^ c) | 0; h2 = ((h2 * 31) + c) | 0; }
+      return (h1 >>> 0).toString(16) + '-' + (h2 >>> 0).toString(16) + '-' + t.length;
+    } catch (e) { return null; }
+  }
+  function rebase() { RD.base = jobSig(); RD.dirty = false; }
+  /* a person touched something (typed, changed, tapped the plan, pressed a plan button) */
+  function markDirty(e) { if (e && e.isTrusted && !(e.target && e.target.closest && e.target.closest('#draftsPane, #rdToast'))) { RD.dirty = true; RD.acted = true; } }
+  function isChanged() {
+    var now = jobSig();
+    if (RD.base == null || now == null) return !!RD.dirty; /* no copy to compare with: fall back to what the person did */
+    return now !== RD.base;
+  }
   function saveNow() {
     var site = siteNow();
     if (!site) { head(); return; }
     var why = '';
     var before = findJob(storeJobs(), site), beforeAt = before ? (+before.updatedAt || 0) : 0;
-    if (!RD.dirty) {
+    if (!isChanged()) {
       why = 'Why not: nothing changed since this draft opened, so nothing new was saved.';
     } else {
+      var R = null, oldConf = '', threw = false, proto = null, origSet = null;
+      try { R = csRedo.state; oldConf = R.conflictKey || ''; R.conflictKey = ''; } catch (e) {}
+      try {
+        proto = Object.getPrototypeOf(localStorage); origSet = proto.setItem;
+        proto.setItem = function () { try { return origSet.apply(this, arguments); } catch (e) { threw = true; throw e; } };
+      } catch (e) { proto = null; }
       try { if (window.csDrafts && csDrafts.upsert) csDrafts.upsert(); } catch (e) {}
+      try { if (proto && origSet) proto.setItem = origSet; } catch (e) {}
+      var guard = ''; try { guard = R ? (R.conflictKey || '') : ''; if (R && !guard) R.conflictKey = oldConf; } catch (e) {}
       var jobs = storeJobs(), after = findJob(jobs, site), top = topJob(jobs);
-      if (after && (+after.updatedAt || 0) > beforeAt && top === after) { RD.result = { ok: true, site: site, at: +after.updatedAt }; RD.dirty = false; }
+      var up = after && (+after.updatedAt || 0) > beforeAt;
+      if (up && top === after) { RD.result = { ok: true, site: site, at: +after.updatedAt }; rebase(); }
+      else if (!up && (threw || !guard)) why = 'Why not: could not save on this device \u2014 storage refused the write. Nothing was saved.';
+      else if (up) why = 'Why not: this change was stored, but another job on this device has a later saved time, so this one is not the top row yet. Nothing more was saved.';
       else why = 'Why not: this device kept a different saved copy of this job, so your change was not written and nothing was saved. Open the draft again from Start / list, make the change and save.';
     }
     if (why) RD.result = { ok: false, site: site, why: why };
@@ -162,7 +191,9 @@
     fit();
     requestAnimationFrame(fit); setTimeout(fit, 350); setTimeout(fit, 900);
     RD.lands++; RD.last = { site: site || siteNow(), at: Date.now() };
-    RD.result = null; RD.dirty = false; setTimeout(function () { RD.dirty = false; }, 1200);
+    RD.result = null; RD.acted = false; rebase();
+    /* let the app finish tidying the opened job, then take the copy again unless the person has already started changing it */
+    setTimeout(function () { if (!RD.acted) rebase(); }, 900);
     toast('Opened ' + (siteNow() || site || 'the draft') + ' on the anchor plan. \u270E Amend to change, \u2922 Fit to see it all.');
   }
   RD.land = land;
@@ -254,6 +285,7 @@
     ['input', 'change'].forEach(function (ev) { document.addEventListener(ev, markDirty, true); });
     document.addEventListener('pointerup', function (e) { if (e.target && e.target.id === 'c') markDirty(e); }, true);
     window.addEventListener('resize', function () { var h = $('rdHead'), p = $('draftsPane'); if (h && p) head(); });
+    (function first() { var n = 0; (function t() { if (RD.acted) return; if (window.csRedo && csRedo.snapLive && n++ > 8) return rebase(); setTimeout(t, 400); })(); })();
     var tries = 0;
     (function go() {
       var pane = $('draftsPane'), ok = watchAmend(), fb = fitButton();
