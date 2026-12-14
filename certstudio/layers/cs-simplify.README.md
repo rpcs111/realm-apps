@@ -14,6 +14,12 @@ A layer script that changes only where things sit. The certificate, the stamps a
 4. **The page never scrolls** at 412x915, 904x1180 or 1280x800 (also checked at 344x882 and 673x841). At desktop sizes the plan is sized so all of it is on screen.
 5. **Drag a stamp onto the plan.** Drag any of the four stamps in the thin column, or any stamp in a stamp panel, straight onto the plan, with a finger or a mouse (pointer events). The panel steps aside while a stamp is carried and closes after the drop. The drop picks that stamp and presses the plan at the drop point with the page's own stamp code, so a dropped stamp is exactly the same as a tapped one. Tap a stamp, then tap the plan, still works (picking a stamp from a panel closes the panel so the plan can be tapped). A vertical swipe on the column still scrolls it.
 
+6. **One compact row above the plan (pass 3).** The Save app / Open / Amend / Notes row stays. Everything else on the live page folds into one row: logo and title, New cert, Redo, the tabs (they slide sideways inside the row on a narrow screen; the page itself never does), Move / Undo / Lock as small icons (600px and up), page ◀ ▶, and a small **⋯** button. ⋯ opens a small panel with a **Done** button (no cross) holding This run, + Page, Rename, the counts line, the status line and the "Del = delete" hint. Each item is the page's own control moved there, so it works the same. The page's own page-remove control moves with the page buttons; nothing new is added. The gated copy already has its own More fold, so it keeps that and gets no ⋯.
+7. **Amend and Start / list move into the thin column** as Amend and List icons, so they no longer float over the screen or reserve space. Each presses the page's own button. The 132px space the page kept at the bottom for them is dropped, so the plan fills the screen.
+8. **"Switch to info@" hidden in the start-here sheet too.**
+
+Delete selected and Clear stamps are left exactly as they are.
+
 Rules kept: no Delete, Clear, bin or cross control is added (panels close with Done); no protected file is touched; the roof-drafts layer (cs-roofdraft.js) is not loaded or changed.
 
 How to build a test copy: insert the file as `<script id="csSimplifyLayer">...</script>` just before `</body>` of the page (the gated Cert Studio copy, or the gh-pages page), after its other scripts.
