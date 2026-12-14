@@ -1,8 +1,9 @@
 /* Cert Studio simplify layer (15 Dec 2026). Held copy only, not live.
    Moves where things sit; never changes the certificate, the stamps or the saved data.
    1. Hides the top clutter: the open-jobs tab row, the "You can check" line, the why-not notes and the "Switch to info@" line.
-   2. A thin 68px black column on the Z Fold (open) and desktop with small blue icons: Plan, Cert, Drafts, Site, Aerial, Stamps.
-      Each opens its part in place. Below them, the four anchor stamps.
+   2. A thin black column with small blue icons: Plan, Cert, Drafts, Site, Aerial, Stamps (68px wide, 52px on the folded phone).
+      Each opens its part in place. Below them, the four anchor stamps. On the folded phone the long stamp and tool panel
+      stays hidden behind the Stamps icon and opens as a panel with a Done button; Move, Undo and Lock stay in a short row above the plan.
    3. The page itself never scrolls at those sizes; the plan sits next to the column.
    4. Stamps can be dragged from the thin column (or the stamp panel) straight onto the plan, by touch or mouse.
       Tap a stamp, then tap the plan, still works the same as before.
@@ -11,7 +12,7 @@
   'use strict';
   if (window.__csSimplify) return;
   var API = window.__csSimplify = { ready: false, drops: 0 };
-  var RAIL_MQ = '(min-width:600px)';
+  var COMPACT_MQ = '(max-width:599px)';
   function $(id) { return document.getElementById(id); }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -26,11 +27,15 @@
     /* 2. thin column */
     '#csRail{display:none}',
     'html.csRailOn,html.csRailOn body{height:100%;height:100dvh;overflow:hidden;margin:0}',
-    'html.csRailOn body{padding-left:68px!important;box-sizing:border-box}',
+    ':root{--csRailW:68px}html.csCompact{--csRailW:52px}',
+    'html.csRailOn body{padding-left:var(--csRailW)!important;box-sizing:border-box}',
     'html.csRailOn{padding-bottom:0!important}',
-    'html.csRailOn #csRail{display:flex;flex-direction:column;align-items:center;gap:4px;position:fixed;left:0;top:0;bottom:0;width:68px;box-sizing:border-box;padding:6px 0 10px;background:#000;border-right:1px solid #1c2430;overflow-y:auto;overflow-x:hidden;z-index:60;scrollbar-width:none;overscroll-behavior:contain}',
+    'html.csRailOn #csRail{display:flex;flex-direction:column;align-items:center;gap:4px;position:fixed;left:0;top:0;bottom:0;width:var(--csRailW);box-sizing:border-box;padding:6px 0 10px;background:#000;border-right:1px solid #1c2430;overflow-y:auto;overflow-x:hidden;z-index:60;scrollbar-width:none;overscroll-behavior:contain}',
     '#csRail::-webkit-scrollbar{display:none}',
     '#csRail button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;width:56px;min-height:48px;padding:4px 2px;border-radius:12px;border:1px solid #1e2a3a;background:#05070a;color:#93c5fd;font:600 10px/1.1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}',
+    'html.csCompact #csRail{gap:3px;padding:4px 0 8px}',
+    'html.csCompact #csRail button{width:46px;min-height:48px;padding:4px 0}',
+    'html.csCompact #csRail .csrSep{width:30px;margin:2px 0}',
     '#csRail button svg{width:22px;height:22px;stroke:#3b82f6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
     '#csRail button:hover{border-color:#2f4a6e}',
     '#csRail button.on{border-color:#3b82f6;background:#0b1626;color:#dbeafe}',
@@ -45,11 +50,30 @@
     'html.csRailOn .app>aside.side:not(.certrail):not(.csFly){display:none!important}',
     'html.csRailOn .app:not(.csPlanFit) .stage #c{max-width:min(100%,var(--csCMaxW,100%))!important}',
     /* Site / Aerial open in place, beside the column */
-    'html.csRailOn .app>aside.side.csFly{display:block!important;position:fixed!important;left:68px!important;top:0!important;bottom:0!important;height:auto!important;width:min(330px,calc(100vw - 68px))!important;max-height:none!important;overflow-y:auto!important;z-index:58!important;box-sizing:border-box;padding-top:0!important;border-right:1px solid #1c2430;box-shadow:8px 0 24px rgba(0,0,0,.55);overscroll-behavior:contain}',
+    'html.csRailOn .app>aside.side.csFly{display:block!important;position:fixed!important;left:var(--csRailW)!important;top:0!important;bottom:0!important;height:auto!important;width:min(330px,calc(100vw - var(--csRailW)))!important;max-height:none!important;overflow-y:auto!important;z-index:58!important;box-sizing:border-box;padding-top:0!important;border-right:1px solid #1c2430;box-shadow:8px 0 24px rgba(0,0,0,.55);overscroll-behavior:contain}',
     '#csFlyHd{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -12px 8px;padding:6px 12px;background:#000;border-bottom:1px solid #1c2430}',
+    'html.csCompact #csFlyHd{flex-direction:row-reverse;justify-content:flex-end}',
     '#csFlyHd b{color:#93c5fd;font:700 14px/1.2 system-ui,sans-serif}',
     '#csFlyHd button{all:unset;box-sizing:border-box;min-height:44px;min-width:64px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #3b82f6;color:#dbeafe;background:#0b1626;font:700 14px/1 system-ui,sans-serif;cursor:pointer}',
     'aside.side:not(.csFly) #csFlyHd{display:none}',
+    /* folded phone: the long stamp and tool panel is hidden until the Stamps icon is tapped, then opens as a panel with Done */
+    'html.csCompact #symBar{display:none!important}',
+    'html.csCompact.csStampsOpen #symBar{display:block!important;position:fixed!important;left:var(--csRailW)!important;top:0!important;bottom:0!important;height:auto!important;max-height:none!important;width:min(250px,calc(100vw - var(--csRailW)))!important;margin:0!important;padding:0 6px 10px!important;border-radius:0!important;background:#000!important;border:0!important;border-right:1px solid #1c2430!important;box-shadow:8px 0 24px rgba(0,0,0,.55);z-index:58!important;overflow-y:auto!important;overflow-x:hidden!important}',
+    'html.csCompact.csStampsOpen #symBar .sbgrp{grid-template-columns:1fr 1fr!important}',
+    'html.csCompact.csStampsOpen #symBar .sbnav #sbPage{grid-column:1/3}',
+    '#csStampsHd{display:none}',
+    'html.csCompact.csStampsOpen #csStampsHd{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px 6px;padding:6px 10px;background:#000;border-bottom:1px solid #1c2430}',
+    '#csStampsHd b{color:#93c5fd;font:700 14px/1.2 system-ui,sans-serif}',
+    '#csStampsHd button{all:unset;box-sizing:border-box;min-height:44px;min-width:64px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #3b82f6;color:#dbeafe;background:#0b1626;font:700 14px/1 system-ui,sans-serif;cursor:pointer}',
+    /* short row: Move, Undo, Lock always reachable */
+    '#csQuick{display:none}',
+    'html.csQuickOn #csQuick{display:flex;flex:none;gap:6px;align-items:stretch;padding:4px 6px;background:#000;border-bottom:1px solid #1c2430;box-sizing:border-box}',
+    '#csQuick button{all:unset;box-sizing:border-box;flex:1 1 0;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;border-radius:12px;border:1px solid #1e2a3a;background:#05070a;color:#93c5fd;font:600 13px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}',
+    '#csQuick button svg{width:20px;height:20px;stroke:#3b82f6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+    '#csQuick button.on{border-color:#3b82f6;background:#0b1626;color:#dbeafe}',
+    '#csQuick button:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}',
+    'html.csDragging #symBar,html.csDragging aside.side.csFly{opacity:0!important;pointer-events:none!important}',
+    'aside.side.csFly [data-anchor],aside.side.csFly #lib>button,aside.side.csFly #notePin{touch-action:pan-y}',
     '#symBar.csFlash{outline:2px solid #3b82f6;outline-offset:-2px}',
     /* 4. drag ghost */
     '#csDragGhost{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(11,22,38,.85);border:2px solid #3b82f6;box-shadow:0 4px 14px rgba(0,0,0,.5)}',
@@ -77,17 +101,18 @@
   };
   var NAV = [['plan', 'Plan', 'Anchor plan'], ['cert', 'Cert', 'Certificate'], ['drafts', 'Drafts', 'Drafts'], ['site', 'Site', 'Site details'], ['aerial', 'Aerial', 'Aerial photo'], ['stamps', 'Stamps', 'All stamps and edit tools']];
 
-  var rail = null, flyHd = null, flyWhat = '', stampsOn = false;
+  var rail = null, flyHd = null, flyWhat = '', stampsOn = false, compact = false, quick = null;
   function side() { return q('.app > aside.side:not(.certrail)') || q('aside.side'); }
   function tabActive(id) { var t = $(id); return !!(t && t.classList.contains('active')); }
   function press(el) { if (el) el.click(); }
 
   function closeFly() {
-    var s = side(); if (s) s.classList.remove('csFly'); flyWhat = ''; sync();
+    var s = side(); if (s) s.classList.remove('csFly'); document.documentElement.classList.remove('csStampsOpen'); flyWhat = ''; sync();
   }
   function openFly(what) {
     var s = side(); if (!s) return;
     if (flyWhat === what && s.classList.contains('csFly')) { closeFly(); return; }
+    document.documentElement.classList.remove('csStampsOpen');
     if (!flyHd) {
       flyHd = mk('div'); flyHd.id = 'csFlyHd';
       flyHd.appendChild(mk('b'));
@@ -95,18 +120,34 @@
       d.addEventListener('click', closeFly); flyHd.appendChild(d);
     }
     if (flyHd.parentNode !== s) s.insertBefore(flyHd, s.firstChild);
-    flyHd.firstChild.textContent = what === 'site' ? 'Site' : 'Aerial';
+    flyHd.firstChild.textContent = what === 'site' ? 'Site' : what === 'stamps' ? 'Stamps' : 'Aerial';
     s.classList.add('csFly'); flyWhat = what;
-    var anchor = what === 'site' ? $('site') : ($('drop') || $('pick'));
+    var anchor = what === 'site' ? $('site') : what === 'stamps' ? q('[data-anchor]', s) : ($('drop') || $('pick'));
     var sec = anchor; while (sec && sec.parentElement && sec.parentElement !== s) sec = sec.parentElement;
     s.scrollTop = 0;
     if (sec && sec.parentElement === s) s.scrollTop = Math.max(0, sec.offsetTop - flyHd.offsetHeight - 6);
     sync();
   }
+  /* the stamp panel: the page's own panel on the folded phone, or the Stamps part of the left column when the page has no panel */
+  var stampsHd = null;
+  function stampsPanel() {
+    if (flyWhat === 'stamps') { closeFly(); return; }
+    var bar = $('symBar');
+    if (!bar) { openFly('stamps'); return; }
+    closeFly();
+    if (!stampsHd) {
+      stampsHd = mk('div'); stampsHd.id = 'csStampsHd'; stampsHd.appendChild(mk('b', null, 'Stamps'));
+      var d = mk('button', null, 'Done'); d.type = 'button'; d.setAttribute('aria-label', 'Done, back to the plan'); d.addEventListener('click', closeFly); stampsHd.appendChild(d);
+    }
+    if (stampsHd.parentNode !== bar) bar.insertBefore(stampsHd, bar.firstChild);
+    document.documentElement.classList.add('csStampsOpen'); flyWhat = 'stamps';
+    bar.scrollTop = 0; sync();
+  }
   function fitPlan() { var f = $('sbFit'); if (f) f.click(); }
   function go(what) {
     stampsOn = what === 'stamps';
     if (what === 'site' || what === 'aerial') { openFly(what); return; }
+    if (what === 'stamps' && (compact || !$('symBar'))) { if (!tabActive('tabPlan')) press($('tabPlan')); stampsPanel(); return; }
     closeFly();
     if (what === 'plan') { if (!tabActive('tabPlan')) press($('tabPlan')); fitPlan(); var sb = $('symBar'); if (sb) sb.scrollTop = 0; }
     else if (what === 'cert') { if (!tabActive('tabCert')) press($('tabCert')); }
@@ -158,23 +199,62 @@
       b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     qa('.csrStamp', rail).forEach(function (b) { b.classList.toggle('on', !!(b.__orig && b.__orig.classList.contains('active'))); });
+    syncQuick();
   }
 
-  /* ---------- 3. fit: the column is on at Z Fold (open) and desktop widths ---------- */
-  var mq = window.matchMedia ? window.matchMedia(RAIL_MQ) : null;
+  /* ---------- short row: Move, Undo, Lock stay reachable while the long panel is tucked away ---------- */
+  var QICON = {
+    move: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>',
+    undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+  };
+  function buildQuick() {
+    var main = q('.main'), st = q('.stage');
+    if (quick || !main || !st || st.parentNode !== main) return;
+    quick = mk('div'); quick.id = 'csQuick'; quick.setAttribute('role', 'toolbar'); quick.setAttribute('aria-label', 'Move, Undo and Lock');
+    [['move', 'Move', 'Select and move stamps'], ['undo', 'Undo', 'Undo the last change'], ['lock', 'Lock', 'Lock or unlock the aerial']].forEach(function (n) {
+      var b = mk('button'); b.type = 'button'; b.dataset.q = n[0]; b.title = n[2]; b.setAttribute('aria-label', n[2]);
+      b.innerHTML = QICON[n[0]] + '<span>' + n[1] + '</span>';
+      b.addEventListener('click', function () {
+        if (n[0] === 'move') { var m = $('select'); if (m) m.click(); else if (typeof window.setTool === 'function') window.setTool('select'); }
+        else if (n[0] === 'undo') press($('undo'));
+        else press($('lock'));
+        setTimeout(sync, 30);
+      });
+      quick.appendChild(b);
+    });
+    main.insertBefore(quick, st);
+    var lk = $('lock'); if (lk && window.MutationObserver) new MutationObserver(function () { sync(); }).observe(lk, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    var sl = $('select'); if (sl && window.MutationObserver) new MutationObserver(function () { sync(); }).observe(sl, { attributes: true, attributeFilter: ['class'] });
+  }
+  function syncQuick() {
+    if (!quick) return;
+    var sl = $('select'), lk = $('lock'), locked = !!(lk && /unlock/i.test(lk.textContent || ''));
+    qa('button', quick).forEach(function (b) {
+      if (b.dataset.q === 'move') b.classList.toggle('on', !!(sl && sl.classList.contains('active')));
+      if (b.dataset.q === 'lock') { b.classList.toggle('on', locked); b.lastChild.textContent = locked ? 'Unlock' : 'Lock'; }
+    });
+  }
+
+  /* ---------- 3. fit: the column is on at every width; 52px on the folded phone, 68px wider ---------- */
+  var mq = window.matchMedia ? window.matchMedia(COMPACT_MQ) : null;
   function applyRail() {
-    var on = !!(mq && mq.matches && rail);
-    var was = document.documentElement.classList.contains('csRailOn');
-    document.documentElement.classList.toggle('csRailOn', on);
+    var root = document.documentElement, app = q('.app');
+    var on = !!(rail && app);
+    var was = root.classList.contains('csRailOn'), wasC = root.classList.contains('csCompact');
+    compact = on && (mq ? mq.matches : innerWidth < 600);
+    root.classList.toggle('csCompact', compact);
+    root.classList.toggle('csRailOn', on);
+    root.classList.toggle('csQuickOn', on && !!quick && (compact || !$('symBar')));
     if (!on && flyWhat) closeFly();
-    var app = q('.app');
+    if (!compact && flyWhat === 'stamps' && $('symBar') && !(side() && side().classList.contains('csFly'))) closeFly();
     if (app) {
       app.style.setProperty('--csTop', '0px');
       var t = on ? Math.max(0, Math.round(app.getBoundingClientRect().top + (window.scrollY || 0))) : 0;
       app.style.setProperty('--csTop', t + 'px');
     }
     capPlan(on);
-    if (on !== was) { try { window.scrollTo(0, 0); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
+    if (on !== was || compact !== wasC) { try { window.scrollTo(0, 0); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
   }
 
   /* the whole plan stays on screen at desktop sizes: its width is capped so its height fits the plan area */
@@ -188,11 +268,14 @@
   function watchStage() {
     var st = q('.stage'); if (roStage || !st || !window.ResizeObserver) return;
     roStage = new ResizeObserver(function () { capPlan(document.documentElement.classList.contains('csRailOn')); }); roStage.observe(st);
+    /* the bars above the app can change height (wrapping, late text): keep the app exactly the rest of the screen */
+    var app = q('.app'), roTop = new ResizeObserver(function () { applyRail(); });
+    qa('body > *').forEach(function (e) { if (e === app || e.id === 'csRail' || e.tagName === 'SCRIPT' || e.tagName === 'STYLE') return; if (app && (e.compareDocumentPosition(app) & 4)) roTop.observe(e); });
   }
 
   /* ---------- 4. drag a stamp onto the plan ---------- */
   var dragS = null, swallowUntil = 0, ghost = null;
-  function sourceOf(t) { return t && t.closest ? t.closest('#csRail .csrStamp, #sbRow button.sb') : null; }
+  function sourceOf(t) { return t && t.closest ? t.closest('#csRail .csrStamp, #sbRow button.sb, aside.side.csFly [data-anchor], aside.side.csFly #lib > button') : null; }
   function canvasAt(x, y) {
     var cv = $('c'); if (!cv) return null;
     var r = cv.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
@@ -220,7 +303,7 @@
   function endDrag() {
     if (!dragS) return;
     try { if (dragS.src.hasPointerCapture && dragS.src.hasPointerCapture(dragS.id)) dragS.src.releasePointerCapture(dragS.id); } catch (e) {}
-    hideGhost(); dragS = null;
+    hideGhost(); dragS = null; document.documentElement.classList.remove('csDragging');
   }
   document.addEventListener('pointerdown', function (e) {
     if (e.button > 0 || dragS) return;
@@ -237,26 +320,30 @@
       dragS.on = true;
       try { dragS.src.setPointerCapture(dragS.id); } catch (x) {}
       showGhost(dragS.src, e.clientX, e.clientY);
+      document.documentElement.classList.add('csDragging');   // a panel over the plan steps aside while the stamp is carried
     }
     e.preventDefault(); moveGhost(e.clientX, e.clientY);
   }, { capture: true, passive: false });
   document.addEventListener('pointerup', function (e) {
     if (!dragS || e.pointerId !== dragS.id) return;
     var s = dragS, was = s.on; hideGhost();
-    if (was) { e.preventDefault(); dropAt(s.src, e.clientX, e.clientY); swallowUntil = Date.now() + 500; }
+    if (was) { e.preventDefault(); var dropped = dropAt(s.src, e.clientX, e.clientY); document.documentElement.classList.remove('csDragging'); swallowUntil = Date.now() + 500; if (dropped && flyWhat === 'stamps') closeFly(); }
     endDrag();
   }, true);
   document.addEventListener('pointercancel', function (e) { if (dragS && e.pointerId === dragS.id) endDrag(); }, true);
   document.addEventListener('click', function (e) {          // the click a browser sends after a drag is not a tap
     if (swallowUntil && Date.now() < swallowUntil && sourceOf(e.target)) { swallowUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  document.addEventListener('click', function (e) {          // picking a stamp from the panel closes it, so the plan can be tapped
+    if (flyWhat === 'stamps' && e.target && e.target.closest && e.target.closest('#sbRow button.sb, aside.side.csFly [data-anchor], aside.side.csFly #lib > button, aside.side.csFly #notePin')) setTimeout(closeFly, 0);
+  }, false);
   document.addEventListener('dragstart', function (e) { if (sourceOf(e.target)) e.preventDefault(); }, true);
 
   /* ---------- start ---------- */
   var tries = 0;
   function init() {
     markClutter();
-    buildRail(); addStamps(); applyRail(); watchStage(); sync();
+    buildRail(); addStamps(); buildQuick(); applyRail(); watchStage(); sync();
     if ((!rail || !rail.querySelector('.csrStamp')) && tries++ < 40) { setTimeout(init, 250); return; }
     API.ready = true;
   }
