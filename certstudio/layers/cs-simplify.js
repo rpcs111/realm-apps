@@ -14,7 +14,7 @@
   'use strict';
   if (window.__csSimplify) return;
   var API = window.__csSimplify = { ready: false, drops: 0 };
-  var COMPACT_MQ = '(max-width:599px)';
+  var COMPACT_MQ = '(max-width:599px)', SYMP_MQ = '(max-width:699px)';
   function $(id) { return document.getElementById(id); }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -59,12 +59,33 @@
     '#csFlyHd button{all:unset;box-sizing:border-box;min-height:44px;min-width:64px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #3b82f6;color:#dbeafe;background:#0b1626;font:700 14px/1 system-ui,sans-serif;cursor:pointer}',
     'aside.side:not(.csFly) #csFlyHd{display:none}',
     /* folded phone: the long stamp and tool panel is hidden until the Stamps icon is tapped, then opens as a panel with Done */
-    'html.csCompact #symBar{display:none!important}',
-    'html.csCompact.csStampsOpen #symBar{display:block!important;position:fixed!important;left:var(--csRailW)!important;top:0!important;bottom:0!important;height:auto!important;max-height:none!important;width:min(250px,calc(100vw - var(--csRailW)))!important;margin:0!important;padding:0 6px 10px!important;border-radius:0!important;background:#000!important;border:0!important;border-right:1px solid #1c2430!important;box-shadow:8px 0 24px rgba(0,0,0,.55);z-index:58!important;overflow-y:auto!important;overflow-x:hidden!important}',
-    'html.csCompact.csStampsOpen #symBar .sbgrp{grid-template-columns:1fr 1fr!important}',
-    'html.csCompact.csStampsOpen #symBar .sbnav #sbPage{grid-column:1/3}',
+    'html.csSymP #symBar{display:none!important}',
+    'html.csSymP.csStampsOpen #symBar{display:flex!important;flex-direction:column;position:fixed!important;left:var(--csRailW)!important;top:0!important;bottom:0!important;height:auto!important;max-height:none!important;width:min(250px,calc(100vw - var(--csRailW)))!important;margin:0!important;padding:0 6px 10px!important;border-radius:0!important;background:#000!important;border:0!important;border-right:1px solid #1c2430!important;box-shadow:8px 0 24px rgba(0,0,0,.55);z-index:58!important;overflow-y:auto!important;overflow-x:hidden!important}',
+    'html.csSymP.csStampsOpen #symBar .sbgrp{grid-template-columns:1fr 1fr!important}',
+    'html.csSymP.csStampsOpen #symBar .sbnav #sbPage{grid-column:1/3}',
+    /* 6. every stamp visible with no scroll: the stamp group comes first and sits in a tight grid (4 across in the panel, 3 across in the inline bar); tools follow below */
+    'html.csRailOn:not(.csSymP) #symBar:not(.off){display:flex!important;flex-direction:column}',
+    'html.csRailOn #symBar>*{flex:none}',
+    'html.csRailOn #symBar>#csStampsHd{order:-5}',
+    'html.csRailOn #symBar>.sbnav{order:-4}',
+    'html.csRailOn #symBar>#sbSel{order:-3}',
+    'html.csRailOn #symBar>#sbRow{order:-2;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin-bottom:6px!important}',
+    'html.csSymP.csStampsOpen #symBar>#sbRow{grid-template-columns:repeat(4,minmax(0,1fr))!important}',
+    'html.csRailOn #symBar #sbRow>.sbhd{grid-column:1/-1}',
+    'html.csRailOn #symBar #sbRow>button.sb{min-width:0!important;width:100%;min-height:52px!important;padding:3px 1px!important;gap:1px!important;font-size:10px!important;line-height:1.05!important}',
+    'html.csRailOn #symBar #sbRow>button.sb img{width:28px;height:28px}',
+    'html.csRailOn #symBar #sbRow>button.sb .dot{width:24px;height:24px}',
+    'html.csSymP.csStampsOpen #symBar>.sbnav{grid-template-columns:1fr 1fr!important}',
+    /* the live page: Stamps part of the left column, anchors and symbols 4 across, help text out of the way */
+    'html.csRailOn aside.side.csFly #lib{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}',
+    'html.csRailOn aside.side.csFly #lib>button{min-width:0!important;min-height:52px!important;padding:3px 1px!important;gap:1px!important;font-size:9.5px!important;line-height:1.05!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;overflow-wrap:anywhere;text-align:center}',
+    'html.csRailOn aside.side.csFly #lib>button img,html.csRailOn aside.side.csFly #lib>button svg{width:26px!important;height:26px!important}',
+    'html.csRailOn aside.side.csFly .anchors{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}',
+    'html.csRailOn aside.side.csFly .anchors>button{min-width:0!important;min-height:48px!important;padding:3px 1px!important}',
+    'html.csRailOn aside.side.csFly p.csHintOff{display:none!important}',
+    'html.csRailOn aside.side.csFly .eyebrow{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
     '#csStampsHd{display:none}',
-    'html.csCompact.csStampsOpen #csStampsHd{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px 6px;padding:6px 10px;background:#000;border-bottom:1px solid #1c2430}',
+    'html.csSymP.csStampsOpen #csStampsHd{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px 6px;padding:6px 10px;background:#000;border-bottom:1px solid #1c2430}',
     '#csStampsHd b{color:#93c5fd;font:700 14px/1.2 system-ui,sans-serif}',
     '#csStampsHd button{all:unset;box-sizing:border-box;min-height:44px;min-width:64px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #3b82f6;color:#dbeafe;background:#0b1626;font:700 14px/1 system-ui,sans-serif;cursor:pointer}',
     /* short row: Move, Undo, Lock always reachable */
@@ -166,6 +187,7 @@
     if (flyHd.parentNode !== s) s.insertBefore(flyHd, s.firstChild);
     flyHd.firstChild.textContent = what === 'site' ? 'Site' : what === 'stamps' ? 'Stamps' : 'Aerial';
     s.classList.add('csFly'); flyWhat = what;
+    if (what === 'stamps') qa('[data-anchor]', s).slice(0, 1).forEach(function (a) { var sec = a; while (sec && sec.parentElement && sec.parentElement !== s) sec = sec.parentElement; if (sec) qa('p.hint', sec).forEach(function (p) { p.classList.add('csHintOff'); }); });
     var anchor = what === 'site' ? $('site') : what === 'stamps' ? q('[data-anchor]', s) : ($('drop') || $('pick'));
     var sec = anchor; while (sec && sec.parentElement && sec.parentElement !== s) sec = sec.parentElement;
     s.scrollTop = 0;
@@ -191,7 +213,7 @@
   function go(what) {
     stampsOn = what === 'stamps';
     if (what === 'site' || what === 'aerial') { openFly(what); return; }
-    if (what === 'stamps' && (compact || !$('symBar'))) { if (!tabActive('tabPlan')) press($('tabPlan')); stampsPanel(); return; }
+    if (what === 'stamps' && (symP || !$('symBar'))) { if (!tabActive('tabPlan')) press($('tabPlan')); stampsPanel(); return; }
     closeFly();
     if (what === 'plan') { if (!tabActive('tabPlan')) press($('tabPlan')); fitPlan(); var sb = $('symBar'); if (sb) sb.scrollTop = 0; }
     else if (what === 'cert') { if (!tabActive('tabCert')) press($('tabCert')); }
@@ -396,18 +418,21 @@
   }
 
   /* ---------- 3. fit: the column is on at every width; 52px on the folded phone, 68px wider ---------- */
-  var mq = window.matchMedia ? window.matchMedia(COMPACT_MQ) : null;
+  var mq = window.matchMedia ? window.matchMedia(COMPACT_MQ) : null, mqP = window.matchMedia ? window.matchMedia(SYMP_MQ) : null;
+  var symP = false;
   function applyRail() {
     var root = document.documentElement, app = q('.app');
     var on = !!(rail && app);
     var was = root.classList.contains('csRailOn'), wasC = root.classList.contains('csCompact');
     compact = on && (mq ? mq.matches : innerWidth < 600);
+    symP = on && !!$('symBar') && (mqP ? mqP.matches : innerWidth < 700);
     root.classList.toggle('csCompact', compact);
+    root.classList.toggle('csSymP', symP);
     root.classList.toggle('csRailOn', on);
-    root.classList.toggle('csQuickOn', on && !!quick && (compact || !$('symBar')));
+    root.classList.toggle('csQuickOn', on && !!quick && (compact || symP || !$('symBar')));
     placeQuick();
     if (!on && flyWhat) closeFly();
-    if (!compact && flyWhat === 'stamps' && $('symBar') && !(side() && side().classList.contains('csFly'))) closeFly();
+    if (!symP && flyWhat === 'stamps' && $('symBar') && !(side() && side().classList.contains('csFly'))) closeFly();
     if (app) {
       app.style.setProperty('--csTop', '0px');
       var t = on ? Math.max(0, Math.round(app.getBoundingClientRect().top + (window.scrollY || 0))) : 0;
@@ -510,6 +535,7 @@
     addActions(); API.ready = true;
   }
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', applyRail); else if (mq.addListener) mq.addListener(applyRail); }
+  if (mqP) { if (mqP.addEventListener) mqP.addEventListener('change', applyRail); else if (mqP.addListener) mqP.addListener(applyRail); }
   window.addEventListener('resize', function () { if (rail) applyRail(); scheduleFit(); });
   try { if (window.document && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scheduleFit(); }); } catch (e) {}
   document.addEventListener('click', function (e) {
