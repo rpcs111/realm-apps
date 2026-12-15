@@ -283,7 +283,7 @@ function buildSheet(){
    +'<li>iPhone, in Safari: tap Share, then <b>Add to Home Screen</b>.</li>'
    +'<li>Computer, in Chrome: click the install icon at the right end of the address bar.</li></ul></section>'
    +'<section><h3>Notes</h3><p class="as-about" id="asAbout" hidden></p><textarea id="asText" maxlength="'+MAXLEN+'" aria-label="Note" placeholder="Type a note\u2026 (no codes or key numbers)"></textarea>'
-   +'<div class="as-acts"><button type="button" class="as-btn as-pri" id="asSaveNote">Save note</button><button type="button" class="as-btn" id="asSaveSend">Save and send to the bots</button></div>'
+   +'<div class="as-acts"><button type="button" class="as-btn as-pri" id="asSaveNote">Save note</button><button type="button" class="as-btn" id="asSaveSend">Save and send</button></div>'
    +'<div class="as-msg" id="asMsg" role="status" aria-live="polite"></div>'
    +'<p class="as-hint">Notes stay on this phone. <b>Send</b> passes one to Ara\u2019s inbox through Let us do this. Anything for a customer comes back to Ange as a draft first. Press and hold any card for a moment, or tap \u270e, to amend it.</p>'
    +'<ul class="as-notes" id="asList"></ul></section>'
@@ -305,9 +305,9 @@ function save(andSend){if(saving)return;saving=true;
   if(r.err){say(r.err);saving=false;return}
   ta.value='';say(andSend?'Saved on this phone. Sending\u2026':'Saved on this phone.');render();paintTip();
   if(andSend)sendNote(r.note.id).then(function(){var n=notes().filter(function(x){return x.id===r.note.id})[0];
-    if(n)say(n.st==='sent'?'\u2713 Sent to the bots.':n.st==='unsure'?'Still sending, check back in a few minutes.':'Saved on this phone. Not sent yet: tap Send to try again.')});
+    if(n)say(n.st==='sent'?'\u2713 Sent.':n.st==='unsure'?'Still sending, check back in a few minutes.':'Saved on this phone. Not sent yet: tap Send to try again.')});
   setTimeout(function(){saving=false},300)}
-var LABEL={saved:'Saved on this phone',sending:'Sending\u2026',sent:'\u2713 Sent to the bots',unsent:'Not sent yet',unsure:'Still sending, check back in a few minutes'};
+var LABEL={saved:'Saved on this phone',sending:'Sending\u2026',sent:'\u2713 Sent',unsent:'Not sent yet',unsure:'Still sending, check back in a few minutes'};
 function render(){if(!sheet)return;var L=sheet.querySelector('#asList'),a=notes().slice().reverse();
   L.innerHTML=a.length?a.map(function(n){var st=n.st,wait=st==='unsure'&&now()<(n.holdUntil||0),canSend=st==='saved'||st==='unsent'||(st==='unsure'&&!wait);
     return '<li><div>'+esc(n.text)+'</div><div class="as-meta">'+(n.about?esc(n.about)+' \u00b7 ':'')+esc(hhmm(n.ts))+' \u00b7 <span class="as-st '+esc(st)+'">'+esc(LABEL[st]||st)+'</span></div>'
