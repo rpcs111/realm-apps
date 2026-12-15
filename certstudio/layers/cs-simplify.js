@@ -43,7 +43,7 @@
     '#csRail button.on{border-color:#3b82f6;background:#0b1626;color:#dbeafe}',
     '#csRail button:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}',
     '#csRail .csrSep{flex:none;width:40px;height:1px;background:#1c2430;margin:4px 0}',
-    '#csRail .csrStamp{touch-action:pan-y;-webkit-user-drag:none}',
+    'html #csRail .csrStamp{touch-action:none!important;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}',
     '#csRail .csrDot{display:block;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}',
     '#csRail .csrStamp.on{border-color:#22c55e}',
     /* the plan area takes the rest of the screen; nothing pushes the page taller than the screen */
@@ -75,7 +75,7 @@
     '#csQuick button.on{border-color:#3b82f6;background:#0b1626;color:#dbeafe}',
     '#csQuick button:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}',
     'html.csDragging #symBar,html.csDragging aside.side.csFly{opacity:0!important;pointer-events:none!important}',
-    'aside.side.csFly [data-anchor],aside.side.csFly #lib>button,aside.side.csFly #notePin{touch-action:pan-y}',
+    'html aside.side.csFly [data-anchor],html aside.side.csFly #lib>button{touch-action:none!important;-webkit-touch-callout:none;user-select:none}','aside.side.csFly #notePin{touch-action:pan-y}',
     '#symBar.csFlash{outline:2px solid #3b82f6;outline-offset:-2px}',
     /* 5. one compact row; the rest behind ⋯; Amend and Start / list live in the thin column */
     'html.csRailOn body{padding-bottom:0!important}',
@@ -88,7 +88,20 @@
     '#csRowScroll>*{flex:none!important;margin:0!important}',
     '#csRowScroll .tabs{flex-wrap:nowrap!important}',
     'html.csRowOn .top h1{white-space:nowrap;font-size:18px!important}',
-    'html.csCompact.csRowOn .top h1{font-size:0!important;gap:0!important}',
+    'html.csCompact.csRowOn .top h1,html.csF1 .top h1{font-size:0!important;gap:0!important}',
+    'html.csF2 #newCert,html.csF2 #redoBtn,html.csF5 #newCert,html.csF5 #redoBtn{font-size:0!important;min-height:44px;min-width:44px;box-sizing:border-box;padding:0 12px!important;margin:0!important}',
+    'html.csF2 #newCert::before,html.csF2 #redoBtn::before{font-size:14px;font-weight:700;line-height:1;white-space:nowrap}',
+    'html.csF2 #newCert::before{content:"\\2728  New \\25BE"}',
+    'html.csF2 #redoBtn::before{content:"\\1F501  Redo"}',
+    'html.csF5 #newCert::before,html.csF5 #redoBtn::before{font-size:16px;line-height:1;white-space:nowrap}',
+    'html.csF5 #newCert::before{content:"\\2728 \\25BE"}',
+    'html.csF5 #redoBtn::before{content:"\\1F501"}',
+    'html.csF5 #newCert,html.csF5 #redoBtn{padding:0 8px!important}',
+    'html.csF6 .top h1{display:none!important}',
+    'html.csF7 #csRowScroll .tabs{display:none!important}',
+    '#csMoreExtra{display:flex!important;flex-wrap:wrap;gap:6px}',
+    '#csMoreExtra:empty{display:none!important}',
+    '#csMoreExtra>button{flex:none;min-height:44px}',
     '#csRowEnd{display:flex;flex:none;align-items:center;gap:4px}',
     '#csRowEnd>button{flex:none;min-width:44px;min-height:44px;margin:0!important}',
     '#csRowEnd #csQuick{border:0;padding:0;background:none;gap:4px}',
@@ -110,7 +123,7 @@
     '#csDragGhost{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(11,22,38,.85);border:2px solid #3b82f6;box-shadow:0 4px 14px rgba(0,0,0,.5)}',
     '#csDragGhost img{width:30px;height:30px;object-fit:contain}',
     '#csDragGhost .csrDot,#csDragGhost .dot{display:block;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}',
-    '#sbRow button.sb{touch-action:pan-y}',
+    'html #symBar #sbRow button.sb,html #sbRow button.sb{touch-action:none!important;-webkit-touch-callout:none;user-select:none}',
     '#sbRow button.sb img,#csRail img{-webkit-user-drag:none}'
   ].join('\n');
   (document.head || document.documentElement).appendChild(css);
@@ -255,7 +268,7 @@
   }
 
   /* one compact row: title, New cert, Redo, tabs, page arrows; This run, page name, + Page, Rename, status, counts and the key hint behind ⋯ */
-  var rowEnd = null, moreBtn = null, morePanel = null;
+  var rowEnd = null, moreBtn = null, morePanel = null, quickBelow = false, moved = [], fitQueued = false, fitLevel = 0;
   function buildRow() {
     var top = q('.app .top'); if (!top || rowEnd) return;
     var kids = Array.prototype.slice.call(top.children);
@@ -274,16 +287,54 @@
     var hd = mk('div'); hd.id = 'csMoreHd'; hd.appendChild(mk('b', null, 'More'));
     var dn = mk('button', null, 'Done'); dn.type = 'button'; dn.setAttribute('aria-label', 'Done, back to the plan'); dn.addEventListener('click', closeMore); hd.appendChild(dn);
     var body = mk('div'); body.id = 'csMoreBody';
+    var extra = mk('div'); extra.id = 'csMoreExtra'; extra.setAttribute('aria-label', 'More controls'); body.appendChild(extra);   // controls that do not fit the row on a narrow screen
     moreItems.forEach(function (e) { body.appendChild(e); });
+    body.addEventListener('click', function (e) { if (e.isTrusted && e.target && e.target.closest && e.target.closest('#csMoreExtra button')) closeMore(); });
     morePanel.appendChild(hd); morePanel.appendChild(body); document.body.appendChild(morePanel);
     document.documentElement.classList.add('csRowOn');
-    var nc = $('newCert');
+    var nc = $('newCert'), rd = $('redoBtn');
+    if (nc) { nc.setAttribute('aria-label', 'New cert'); }
+    if (rd) { rd.setAttribute('aria-label', 'Redo cert'); }
+    document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.modebar .mb')) setTimeout(scheduleFit, 60); }, true);
+    scheduleFit();
     if (nc) nc.addEventListener('click', function () {
       var r = nc.getBoundingClientRect(), rw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--csRailW')) || 0;
       document.documentElement.style.setProperty('--csMenuTop', Math.round(r.bottom + 4) + 'px');
       document.documentElement.style.setProperty('--csMenuLeft', Math.round(Math.max(rw + 6, Math.min(r.left, innerWidth - 300))) + 'px');
     }, true);
   }
+  /* nothing in the row may be cut off: when the row is too narrow, give up the least needed bits one step at a time, then put what still does not fit behind ⋯ */
+  function moveToMore(el) {
+    var x = $('csMoreExtra'); if (!el || !x) return;
+    var ph = document.createComment('cs'); el.parentNode.insertBefore(ph, el); moved.push({ el: el, ph: ph }); x.appendChild(el);
+  }
+  function restoreMoved() {
+    while (moved.length) { var m = moved.pop(); if (m.ph.parentNode) { m.ph.parentNode.insertBefore(m.el, m.ph); m.ph.parentNode.removeChild(m.ph); } }
+  }
+  function rowFits() {
+    var sc = $('csRowScroll'), top = q('.app .top'); if (!sc || !top) return true;
+    return sc.scrollWidth <= sc.clientWidth + 0.5 && top.scrollWidth <= top.clientWidth + 0.5;
+  }
+  function setFit(L) {
+    var root = document.documentElement;
+    restoreMoved();
+    /* 1 logo only, 2 short labels, 3 Merge to ⋯, 4 Move/Undo/Lock on their own row, 5 Plan and Cert tabs to ⋯ (the column has them), 6 icon-only New/Redo, 7 no logo, 8 Redo to ⋯ */
+    var cls = { 1: 1, 2: 2, 5: 6, 6: 7, 7: 5 };
+    Object.keys(cls).forEach(function (n) { root.classList.toggle('csF' + n, L >= cls[n]); });
+    quickBelow = L >= 4; placeQuick();
+    if (L >= 3) moveToMore($('tabMerge'));
+    if (L >= 5) { moveToMore($('tabCert')); moveToMore($('tabPlan')); }
+    if (L >= 8) moveToMore($('redoBtn'));
+    fitLevel = L;
+  }
+  function fitRow() {
+    fitQueued = false;
+    if (!rowEnd || !document.documentElement.classList.contains('csRowOn')) return;
+    var before = fitLevel;
+    for (var L = 0; L <= 8; L++) { setFit(L); if (rowFits()) break; }
+    if (before !== fitLevel) { var app = q('.app'); if (app) applyRail(); }
+  }
+  function scheduleFit() { if (fitQueued) return; fitQueued = true; (window.requestAnimationFrame || setTimeout)(fitRow); }
   function closeMore() { if (morePanel) morePanel.classList.remove('on'); if (moreBtn) { moreBtn.classList.remove('on'); moreBtn.setAttribute('aria-expanded', 'false'); } }
   function toggleMore() {
     if (!morePanel) return;
@@ -295,7 +346,7 @@
   function placeQuick() {
     if (!quick || !rowEnd) return;
     var st = q('.stage');
-    if (!compact) { if (quick.parentNode !== rowEnd) rowEnd.insertBefore(quick, rowEnd.firstChild); }
+    if (!compact && !quickBelow) { if (quick.parentNode !== rowEnd) rowEnd.insertBefore(quick, rowEnd.firstChild); }
     else if (st && quick.nextSibling !== st) st.parentNode.insertBefore(quick, st);
   }
 
@@ -363,6 +414,7 @@
       app.style.setProperty('--csTop', t + 'px');
     }
     capPlan(on);
+    if (rowEnd) scheduleFit();
     if (on !== was || compact !== wasC) { try { window.scrollTo(0, 0); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
   }
 
@@ -418,6 +470,7 @@
     if (e.button > 0 || dragS) return;
     var src = sourceOf(e.target); if (!src) return;
     dragS = { src: src, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, type: e.pointerType };
+    try { src.setPointerCapture(e.pointerId); } catch (x) {}   // a touch that starts on a stamp is always a drag: the pointer stays with the stamp, nothing hands it to a scroll
   }, true);
   document.addEventListener('pointermove', function (e) {
     if (!dragS || e.pointerId !== dragS.id) return;
@@ -425,8 +478,7 @@
     if (!dragS.on) {
       var far = Math.hypot(dx, dy) > 8;
       if (!far) return;
-      if (dragS.type !== 'mouse' && Math.abs(dx) < Math.abs(dy)) { endDrag(); return; } // a vertical swipe scrolls the column
-      dragS.on = true;
+      dragS.on = true;                       // any direction: up, down, sideways, steep or shallow
       try { dragS.src.setPointerCapture(dragS.id); } catch (x) {}
       showGhost(dragS.src, e.clientX, e.clientY);
       document.documentElement.classList.add('csDragging');   // a panel over the plan steps aside while the stamp is carried
@@ -446,6 +498,7 @@
   document.addEventListener('click', function (e) {          // picking a stamp from the panel closes it, so the plan can be tapped
     if (flyWhat === 'stamps' && e.target && e.target.closest && e.target.closest('#sbRow button.sb, aside.side.csFly [data-anchor], aside.side.csFly #lib > button, aside.side.csFly #notePin')) setTimeout(closeFly, 0);
   }, false);
+  document.addEventListener('contextmenu', function (e) { if (dragS && dragS.type !== 'mouse' && sourceOf(e.target)) e.preventDefault(); }, true);
   document.addEventListener('dragstart', function (e) { if (sourceOf(e.target)) e.preventDefault(); }, true);
 
   /* ---------- start ---------- */
@@ -457,7 +510,8 @@
     addActions(); API.ready = true;
   }
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', applyRail); else if (mq.addListener) mq.addListener(applyRail); }
-  window.addEventListener('resize', function () { if (rail) applyRail(); });
+  window.addEventListener('resize', function () { if (rail) applyRail(); scheduleFit(); });
+  try { if (window.document && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scheduleFit(); }); } catch (e) {}
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('.tabs, #rsb, #csTopExtra')) { stampsOn = false; setTimeout(sync, 60); }
   }, true);
