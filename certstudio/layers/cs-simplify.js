@@ -66,15 +66,19 @@
     /* 6. every stamp visible with no scroll: the stamp group comes first and sits in a tight grid (4 across in the panel, 3 across in the inline bar); tools follow below */
     'html.csRailOn:not(.csSymP) #symBar:not(.off){display:flex!important;flex-direction:column}',
     'html.csRailOn #symBar>*{flex:none}',
-    'html.csRailOn #symBar>#csStampsHd{order:-5}',
-    'html.csRailOn #symBar>.sbnav{order:-4}',
-    'html.csRailOn #symBar>#sbSel{order:-3}',
+    'html.csRailOn #symBar>#csStampsHd{order:-6}',
+    'html.csRailOn #symBar>.sbnav{order:-5}',
+    'html.csRailOn #symBar>.sbnav:not(:has(button:not([disabled]))){display:none!important}',
+    'html.csRailOn #symBar>#sbSel{order:-4;display:none!important}',
+    /* pass 6: the Edit block (Move, Undo, Delete) is back ABOVE the stamps as on the plain page; 26px of air keeps Delete well clear of the first stamp */
+    'html.csRailOn #symBar>#sbTools{order:-3;margin-bottom:12px!important}',
+    'html.csRailOn #symBar #sbTools>button{min-height:44px!important}',
     'html.csRailOn #symBar>#sbRow{order:-2;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin-bottom:6px!important}',
     'html.csSymP.csStampsOpen #symBar>#sbRow{grid-template-columns:repeat(4,minmax(0,1fr))!important}',
     'html.csRailOn #symBar #sbRow>.sbhd{grid-column:1/-1}',
-    'html.csRailOn #symBar #sbRow>button.sb{min-width:0!important;width:100%;min-height:52px!important;padding:3px 1px!important;gap:1px!important;font-size:10px!important;line-height:1.05!important}',
-    'html.csRailOn #symBar #sbRow>button.sb img{width:28px;height:28px}',
-    'html.csRailOn #symBar #sbRow>button.sb .dot{width:24px;height:24px}',
+    'html.csRailOn #symBar #sbRow>button.sb{min-width:0!important;width:100%;min-height:46px!important;padding:2px 1px!important;gap:0!important;font-size:9px!important;line-height:1.02!important}',
+    'html.csRailOn #symBar #sbRow>button.sb img{width:24px;height:24px}',
+    'html.csRailOn #symBar #sbRow>button.sb .dot{width:20px;height:20px}',
     'html.csSymP.csStampsOpen #symBar>.sbnav{grid-template-columns:1fr 1fr!important}',
     /* the live page: Stamps part of the left column, anchors and symbols 4 across, help text out of the way */
     'html.csRailOn aside.side.csFly #lib{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}',
@@ -460,7 +464,7 @@
   }
 
   /* ---------- 4. drag a stamp onto the plan ---------- */
-  var dragS = null, swallowUntil = 0, ghost = null;
+  var dragS = null, swallowUntil = 0, touchDrop = null, ghost = null;
   function sourceOf(t) { return t && t.closest ? t.closest('#csRail .csrStamp, #sbRow button.sb, aside.side.csFly [data-anchor], aside.side.csFly #lib > button') : null; }
   function canvasAt(x, y) {
     var cv = $('c'); if (!cv) return null;
@@ -492,6 +496,7 @@
     hideGhost(); dragS = null; document.documentElement.classList.remove('csDragging');
   }
   document.addEventListener('pointerdown', function (e) {
+    touchDrop = null;
     if (e.button > 0 || dragS) return;
     var src = sourceOf(e.target); if (!src) return;
     dragS = { src: src, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, type: e.pointerType };
@@ -513,10 +518,17 @@
   document.addEventListener('pointerup', function (e) {
     if (!dragS || e.pointerId !== dragS.id) return;
     var s = dragS, was = s.on; hideGhost();
-    if (was) { e.preventDefault(); var dropped = dropAt(s.src, e.clientX, e.clientY); document.documentElement.classList.remove('csDragging'); swallowUntil = Date.now() + 500; if (dropped && flyWhat === 'stamps') closeFly(); }
+    if (was) { e.preventDefault(); var dropped = dropAt(s.src, e.clientX, e.clientY); document.documentElement.classList.remove('csDragging'); swallowUntil = Date.now() + 500; if (s.type !== 'mouse') touchDrop = { x: s.x0, y: s.y0, until: Date.now() + 1500 }; if (dropped && flyWhat === 'stamps') closeFly(); }
     endDrag();
   }, true);
   document.addEventListener('pointercancel', function (e) { if (dragS && e.pointerId === dragS.id) endDrag(); }, true);
+  ['mousedown', 'mouseup', 'click'].forEach(function (t) {   // after a short finger drag the browser may also send its own tap mouse events at the START point of the touch: drop only those (trusted, same spot, right after the drop); the drop itself already placed the stamp
+    window.addEventListener(t, function (e) {
+      if (!touchDrop || !e.isTrusted) return;
+      if (Date.now() > touchDrop.until) { touchDrop = null; return; }
+      if (Math.hypot(e.clientX - touchDrop.x, e.clientY - touchDrop.y) <= 8) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
   document.addEventListener('click', function (e) {          // the click a browser sends after a drag is not a tap
     if (swallowUntil && Date.now() < swallowUntil && sourceOf(e.target)) { swallowUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
