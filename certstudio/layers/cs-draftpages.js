@@ -6,7 +6,7 @@
   'use strict';
   if (window.__csDraftPages) return;
   var API = window.__csDraftPages = { ready: false };
-  var INFO = 'info@realmpcs.com', OLD = 'Andrew Barlas';
+  var INFO = 'info@realmpcs.com';
   function $(i) { return document.getElementById(i); }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -38,6 +38,8 @@
     '#csAcct>:not(.cs-note){display:none!important}',
     '#csAcct:has(.cs-note:empty),#csAcct:not(:has(.cs-note)){display:none!important}',
     '.csNoSignIn{display:none!important}',
+    'html body button.amx{display:none!important}',
+    '#am .csChkOff{display:none!important}',
     '.csAcctLine{font:600 13px system-ui,sans-serif;color:#2e5d7a;margin:4px 0 8px}'
   ].join('\n');
   document.head.appendChild(css);
@@ -54,7 +56,8 @@
   function count() { var s = St(); return s && s.pages ? Math.max(1, s.pages.length) : 1; }
   function idx() { var s = St(); return s ? Math.max(0, Math.min(count() - 1, s.pi || 0)) : 0; }
   function pname(i) { var s = St(); var o = s && s.pages && s.pages[i]; var n = i === idx() ? (s && s.name) : (o && o.name); return String(n || '').trim(); }
-  function label(i) { var n = pname(i); return 'Page ' + (i + 1) + ' of ' + count() + (n ? ' \u00B7 ' + n : ''); }
+  function total() { return count() + (redoJob ? 1 : 0); }
+  function label(i) { var n = pname(i); return 'Page ' + (i + 1) + ' of ' + total() + (n ? ' \u00B7 ' + n : ''); }
   function go(i) {
     var s = St(); if (!s || !s.pages) return false;
     var n = s.pages.length; i = Math.max(0, Math.min(n - 1, i));
@@ -68,8 +71,8 @@
     sync(true); return (St().pi || 0) === i;
   }
   API.go = go; API.count = count; API.index = idx;
-  bPrev.addEventListener('click', function () { if (idx() > 0) go(idx() - 1); });
-  bNext.addEventListener('click', function () { if (idx() < count() - 1) go(idx() + 1); });
+  bPrev.addEventListener('click', function () { if (onCert()) { goPlanPage(count() - 1); return; } if (idx() > 0) go(idx() - 1); });
+  bNext.addEventListener('click', function () { if (onCert()) return; if (idx() < count() - 1) go(idx() + 1); else if (redoJob) goCert(); });
   bLbl.addEventListener('click', openPick);
 
   function openPick() {
@@ -83,6 +86,12 @@
       b.addEventListener('click', function () { go(i); closePick(); });
       pp.appendChild(b);
     })(i);
+    if (redoJob) {
+      var bc = mk('button', null, (count() + 1) + '  Certificate'); bc.type = 'button'; bc.className = 'row' + (onCert() ? ' cur' : '');
+      bc.setAttribute('data-page', 'cert');
+      bc.addEventListener('click', function () { goCert(); closePick(); });
+      pp.appendChild(bc);
+    }
     pick.classList.add('on');
   }
   function closePick() { pick.classList.remove('on'); }
@@ -96,23 +105,27 @@
   function place() {
     var c = $('c'); if (!c) return;
     var r = c.getBoundingClientRect(), st = q('.stage') || c.parentElement, sr = st.getBoundingClientRect();
+    if (sr.width < 10) sr = { left: 0, right: innerWidth };
     var bw = bar.offsetWidth || 200, bh = bar.offsetHeight || 54;
     var l = Math.max(sr.left, 0), rt = Math.min(sr.right, innerWidth);
-    var left = Math.round(Math.min(Math.max(l + (rt - l) / 2 - bw / 2, 4), innerWidth - bw - 4));
-    var top = r.bottom + 8; if (top + bh > innerHeight - 6) top = innerHeight - bh - 8;
+    var railEl = $('csRail'); if (railEl && shown(railEl)) l = Math.max(l, railEl.getBoundingClientRect().right + 4);
+    if (onCert()) { var cp = $('certPane') || q('.main'); if (cp && shown(cp)) { var cr = cp.getBoundingClientRect(); l = Math.max(l, cr.left); rt = Math.min(rt, cr.right); } }
+    var left = Math.round(Math.min(Math.max(l + (rt - l) / 2 - bw / 2, l, 4), innerWidth - bw - 4));
+    var top = onCert() ? innerHeight - bh - 8 : r.bottom + 8; if (top + bh > innerHeight - 6) top = innerHeight - bh - 8;
     bar.style.left = left + 'px'; bar.style.top = Math.round(top) + 'px';
   }
   var lastKey = '';
   function sync(force) {
     var n = count(), i = idx();
-    var on = n > 1 && onPlan() && !sheetOpen();
+    var cert = onCert() && redoJob;
+    var on = (n > 1 || redoJob) && (onPlan() || cert) && !sheetOpen();
     de.classList.toggle('csPgOn', on);
-    var key = [on, n, i, pname(i), innerWidth, innerHeight].join('|');
+    var key = [on, n, i, pname(i), innerWidth, innerHeight, cert, redoJob].join('|');
     if (!force && key === lastKey) { if (on) place(); return; }
     lastKey = key;
-    bLbl.textContent = label(i);
-    bPrev.setAttribute('aria-disabled', i <= 0 ? 'true' : 'false');
-    bNext.setAttribute('aria-disabled', i >= n - 1 ? 'true' : 'false');
+    bLbl.textContent = cert ? 'Certificate \u00B7 page ' + total() + ' of ' + total() : label(i);
+    bPrev.setAttribute('aria-disabled', (!cert && i <= 0) ? 'true' : 'false');
+    bNext.setAttribute('aria-disabled', (cert || (i >= n - 1 && !redoJob)) ? 'true' : 'false');
     if (on) place();
   }
   API.sync = sync;
@@ -122,6 +135,7 @@
   function say(t) { note.textContent = t; note.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(function () { note.style.display = 'none'; }, 2600); }
   function opened() {
     var s = St(); if (!s) return;
+    if (redoJob && Date.now() - redoAt > 1500) redoJob = false;
     var am = $('am');
     if (am && shown(am)) {
       var m = q('.msg', am);
@@ -146,10 +160,6 @@
 
   /* ---------- account shown as info@, never a person's name ---------- */
   function account() {
-    var c = Ct();
-    if (c && c.tested === OLD) { c.tested = INFO; var ti = $('cTested'); if (ti && ti.value === OLD) ti.value = INFO; try { if (typeof cPreview === 'function') cPreview(); } catch (e) {} try { if (typeof draw === 'function') draw(); } catch (e) {} }
-    var ti2 = $('cTested'); if (ti2 && ti2.value === OLD) ti2.value = INFO;
-    qa('#cTestedBy .chip').forEach(function (ch) { if (ch.dataset.v === OLD) { ch.dataset.v = INFO; ch.textContent = INFO; } });
     var sb = $('appShellBar');
     if (sb && !$('csInfoAcct')) { var a = mk('span', 'csInfoAcct', INFO); a.title = 'Account: ' + INFO; var mic = $('micChatBtn'); if (mic && mic.parentNode === sb) sb.insertBefore(a, mic); else sb.appendChild(a); }
     ['rs', 'am'].forEach(function (id) {
@@ -157,6 +167,16 @@
       if (!q('.csAcctLine', p)) { var l = mk('div', null, 'Account: ' + INFO); l.className = 'csAcctLine'; var h = q('h2,h3,b', p); p.insertBefore(l, p.firstChild ? p.firstChild.nextSibling : null); }
     });
   }
+  /* ---------- hide the Diary / Gmail / Drive check panel in Amend ---------- */
+  function checks() {
+    var am = $('am'); if (!am) return;
+    qa('h3', am).forEach(function (h) {
+      if (!/^In alliance/.test((h.textContent || '').trim()) || h.classList.contains('csChkOff')) return;
+      var e = h;
+      while (e) { var nx = e.nextElementSibling; e.classList.add('csChkOff'); if (!nx || /^H3$/.test(nx.tagName)) break; e = nx; }
+    });
+  }
+
   /* ---------- plain heading: no names of helpers on screen ---------- */
   function words() {
     qa('[aria-label],[title],[placeholder]').forEach(function (e) {
@@ -179,14 +199,35 @@
   var oConfirm = window.confirm, oAlert = window.alert, redoArmed = 0, redoAt = 0;
   window.confirm = function (m) { if (RE_OK.test(String(m || ''))) return true; return oConfirm.apply(window, arguments); };
   window.alert = function (m) { if (RE_QUIET.test(String(m || ''))) return; return oAlert.apply(window, arguments); };
+  var redoTapAt = 0;
+  /* gated copy: Redo opens its own "Pick the cert" pane first. One tap = the file picker; after the file is read,
+     its own reader applies it and shows its Redo pane again - step back out to the editable pages. */
+  function gatedAfterPick() {
+    var pane = $('redoPane'); if (!pane || !pane.classList.contains('on')) return;
+    if (Date.now() - redoTapAt > 600000) return;
+    var back = $('rdxExit'); if (back && !shown(back)) back = null;
+    if (back) { back.click(); setTimeout(landCert, 150); }
+  }
   function redoHooks() {
     var rb = $('redoBtn'), fi = $('rdFile');
-    if (rb && !rb.__csOne) {
-      rb.__csOne = true;
-      rb.addEventListener('click', function (e) {
+    if (!document.__csRedoOne) {
+      document.__csRedoOne = true;
+      /* window bubble phase: after the page's own Redo handler has opened its Redo window or pane */
+      window.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t) return;
         redoArmed = Date.now();
-        /* the tap itself opens the file picker (live page); the gated page runs its own Redo reader */
-        if (e.isTrusted && fi && $('rdModal') && !$('rdxPickMsg')) { try { fi.click(); } catch (x) {} }
+        if ($('rdxPickMsg')) return; /* gated copy: handled below */
+        var fi = $('rdFile');
+        if (e.isTrusted && fi && $('rdModal')) { try { fi.click(); } catch (x) {} }
+      }, false);
+      /* gated copy: its Redo handler stops the click at the button, so watch in capture and act right after the tap (still inside the tap) */
+      window.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t || !e.isTrusted || !$('redoPane')) return;
+        redoArmed = Date.now();
+        Promise.resolve().then(function () {
+          var pb = $('rdxPdf'); if (pb && shown(pb)) { redoTapAt = Date.now(); pb.click(); }
+        });
+        setTimeout(function () { var pb = $('rdxPdf'); if (pb && shown(pb) && Date.now() - redoTapAt > 5000) { redoTapAt = Date.now(); pb.click(); } }, 0);
       }, true);
     }
     var fd = $('rdFound'), ap = $('rdApply');
@@ -195,6 +236,7 @@
       new MutationObserver(function () {
         if (fd.hidden || !redoArmed || Date.now() - redoArmed > 180000) return;
         redoArmed = 0;
+        if ($('rdxPickMsg')) { setTimeout(gatedAfterPick, 300); setTimeout(gatedAfterPick, 1200); return; }
         setTimeout(function () { redoAt = Date.now(); ap.click(); setTimeout(landCert, 150); setTimeout(landCert, 700); }, 60);
       }).observe(fd, { attributes: true, attributeFilter: ['hidden'] });
     }
@@ -208,13 +250,87 @@
   }
   API.redoHooks = redoHooks;
 
+
+  /* ---------- Redo cert on a job that already has its old report: one tap opens THAT job's pages ---------- */
+  var redoJob = false, redoKeep = null;
+  function jobHasReport() {
+    var s = St(); if (!s || !s.site) return false;
+    if (s.aerial) return true;
+    return (s.pages || []).some(function (p) { return p && p.aerial; });
+  }
+  function plusYear(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return d; return (+m[1] + 1) + '-' + m[2] + '-' + m[3]; }
+  function closeRedoUi() {
+    var m = $('rdModal'); if (m) m.classList.remove('on');
+    var pane = $('redoPane'); if (pane && pane.classList.contains('on')) { var x = $('rdxExit'); if (x) x.click(); }
+  }
+  function useOldPlanImage() {
+    /* the old plan came in as an overlay on a blank aerial: make it page 1's plan itself */
+    var s = St(); if (!s) return;
+    var ov = (s.ovl || []).filter(function (o) { return o && o.src && /^Old cert/.test(o.name || ''); });
+    if (!s.aerial && ov.length) {
+      var o = ov[ov.length - 1];
+      s.ovl = (s.ovl || []).filter(function (x) { return ov.indexOf(x) < 0; });
+      try { if (typeof loadAerial === 'function') loadAerial(o.src); else s.aerial = o.src; } catch (e) { s.aerial = o.src; }
+      try { pageSnap(); } catch (e) {}
+    }
+    /* page 1 first */
+    if ((s.pages || []).length > 1 || (s.pi || 0) !== 0) { try { if ((s.pi || 0) !== 0) { pageSnap(); pageApply(0); } } catch (e) {} }
+  }
+  function restoreKept() {
+    /* put back the job's own plan if the redo cleared it */
+    var s = St(), k = redoKeep; if (!s || !k) return;
+    if (!s.site && k.site) s.site = k.site;
+    if (!(s.aerial) && k.aerial) { s.aerial = k.aerial; }
+    if ((s.pages || []).length <= 1 && k.pages && k.pages.length > 1) { s.pages = k.pages; }
+  }
+  function landPlan() {
+    closeRedoUi();
+    restoreKept();
+    useOldPlanImage();
+    var am = $('am'); if (am && shown(am)) { var cl = qa('button', am).filter(function (b) { return (b.textContent || '').trim() === 'Close'; })[0]; if (cl) cl.click(); }
+    var tp = $('tabPlan'); if (tp && !tp.classList.contains('active')) tp.click();
+    try { pageSnap(); save(); } catch (e) {}
+    try { if (typeof draw === 'function') draw(); } catch (e) {}
+    window.scrollTo(0, 0);
+    redoAt = Date.now();
+    say('Re-cert: page 1 is the old anchor plan. Next goes on to the certificate.');
+    sync(true);
+  }
+  function redoFromJob() {
+    var s = St(), c = Ct();
+    redoKeep = { site: s.site, aerial: s.aerial, pages: JSON.parse(JSON.stringify(s.pages || [])) };
+    redoJob = true; redoAt = Date.now();
+    /* dates move on a year from the old report, and stay editable */
+    try {
+      if (c) {
+        var base = c.date || s.date;
+        if (base) { c.date = plusYear(base); c.conducted = c.date; c.due = plusYear(c.date); s.date = c.date; s.due = c.due; }
+      }
+      if (typeof syncUI === 'function') syncUI(); if (typeof cSync === 'function') cSync();
+    } catch (e) {}
+    landPlan();
+    setTimeout(landPlan, 400);
+  }
+  API.redoFromJob = redoFromJob;
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t || !e.isTrusted) return;
+    if (!jobHasReport()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    redoFromJob();
+  }, true);
+
+  /* page bar also runs on to the certificate: plan pages first, then the certificate */
+  function onCert() { var t = $('tabCert'); return !!(t && t.classList.contains('active')); }
+  function goCert() { var t = $('tabCert'); if (t) t.click(); window.scrollTo(0, 0); sync(true); }
+  function goPlanPage(i) { var t = $('tabPlan'); if (t && !t.classList.contains('active')) t.click(); go(i); sync(true); }
+
   function boot() {
     if (!$('c')) { setTimeout(boot, 200); return; }
     document.body.appendChild(bar); document.body.appendChild(pick); document.body.appendChild(note);
-    words(); account(); banner(); redoHooks(); watch();
+    words(); account(); banner(); checks(); redoHooks(); watch();
     try { var wt = 0; new MutationObserver(function () { if (wt) return; wt = setTimeout(function () { wt = 0; words(); }, 0); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'title', 'placeholder'] }); } catch (e) {}
     setInterval(function () { watch(); }, 350);
-    setInterval(function () { words(); account(); banner(); redoHooks(); }, 700);
+    setInterval(function () { words(); account(); banner(); checks(); redoHooks(); }, 700);
     addEventListener('resize', function () { sync(true); });
     document.addEventListener('click', function () { setTimeout(function () { sync(false); }, 30); }, true);
     API.ready = true;

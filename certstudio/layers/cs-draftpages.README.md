@@ -12,3 +12,10 @@ A second layer, loaded after cs-simplify.js. No protected file is touched, the s
 6. **No helper names on screen.** "Talk to the bots" and "Message for the bots" labels read "Talk" and "Message".
 
 How to build a test copy: insert the file as `<script id="csDraftPagesLayer">...</script>` just before `</body>`, after the cs-simplify layer.
+
+## Update (16 Dec 2026, afternoon)
+
+7. **Prepared by / Tested by unchanged.** The earlier swap of the "Prepared by" / "Tested by" default is reverted: it stays as it was printed before. info@realmpcs.com is only the account shown in the app (top bar and sheets).
+8. **No per-field Amend buttons.** The small pencil Amend buttons beside certificate fields are hidden, so each field is edited by tapping it and typing. The toolbar Amend, the side-rail Amend and the header Amend stay.
+9. **Redo cert on a job that already has its old report.** When the open job has its plan image, one tap on Redo cert opens that job's own pages: no file picker, no pop-up. Page 1 is the old marked-up anchor plan (the job's plan image; if the old plan came in as an overlay on a blank aerial, it becomes the plan itself). Next goes on to the certificate, where all text and dates can be edited; previous returns to the plan. The dates move on one year from the old report and stay editable. A job with no plan still uses the file picker as before.
+10. **No check panel.** The Diary / Gmail / Drive "In alliance" check section in Amend is hidden, so no red "Check failed" cards show.
