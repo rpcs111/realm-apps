@@ -25,5 +25,5 @@ How to build a test copy: insert the file as `<script id="csDraftPagesLayer">...
 12. Job Redo dates: the dates move on one year only once per re-cert for that job. Extra Redo taps leave them as they are.
 13. The "✎ Amend" beside the certificate title is shown again. The per-field ✎ / ✎ Amend buttons stay hidden.
 14. The Drive block line about being signed in to Chrome with the Realm Google account is hidden.
-15. Gated page, no plan open: one Redo tap opens the file picker. The Redo screen stays hidden while picking and the "saved draft from another device differs" card is hidden. With no job open the old cert loads and the certificate opens. Known open: with a draft open and no plan image, the picked file is not yet applied.
+15. Gated page, no plan open: one Redo tap opens the file picker. The Redo screen stays hidden while picking and the "saved draft from another device differs" card is hidden. With no job open the old cert loads and the certificate opens. With a draft open that has no plan image, the draft is kept first and the picked file is applied, so the redone job replaces it on screen.
 16. At phone width the certificate form gets bottom padding so the last field scrolls clear of the page bar.

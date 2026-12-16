@@ -209,11 +209,13 @@
   /* gated copy: Redo opens its own "Pick the cert" pane first. One tap = the file picker; after the file is read,
      its own reader applies it and shows its Redo pane again - step back out to the editable pages. */
   function gatedAfterPick() {
-    var pane = $('redoPane'); if (!pane || !pane.classList.contains('on')) return;
+    var pane = $('redoPane'); if (!pane) return;
+    /* gated Redo on its Read step closes its own pane once the file is read: still apply the picked file */
+    if (!pane.classList.contains('on') && !(gatedPickTap && Date.now() - gatedPickTap < 600000)) return;
     if (Date.now() - redoTapAt > 600000) return;
     var back = $('rdxExit'); if (back && !shown(back)) back = null;
     var c = Ct();
-    if (!(c && c.site) && $('rdApply')) {
+    if ($('rdApply') && (!(c && c.site) || (gatedPickTap && Date.now() - gatedPickTap < 600000 && !gatedApplied))) { gatedApplied = Date.now();
       /* the file was picked straight into the reader (gated Redo was on its Read step): start the re-cert now */
       redoAt = Date.now(); try { $('rdApply').click(); } catch (x) {}
     }
@@ -266,7 +268,7 @@
     if (!landCert.t || Date.now() - landCert.t > 2000) { landCert.t = Date.now(); say(bkDoneTap && Date.now() - bkDoneTap < 600000 ? 'Previous job saved to Drafts' : 'Re-cert started. Type straight into the certificate.'); }
     sync(true);
   }
-  var gatedPickTap = 0;
+  var gatedPickTap = 0, gatedApplied = 0;
   API.redoHooks = redoHooks;
   window.addEventListener('click', function (e) {
     var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t) return;
@@ -276,7 +278,7 @@
     if (pn && !jobHasReport()) {
       setTimeout(function () { var p2 = $('redoPane'); if (p2 && p2.classList.contains('on') && Date.now() - gatedPickTap < 600000) p2.style.setProperty('visibility', 'hidden', 'important'); }, 0);
       de.classList.add('csRedoPick'); pn.style.setProperty('visibility', 'hidden', 'important');
-      gatedPickTap = Date.now();
+      gatedPickTap = Date.now(); gatedApplied = 0;
       var pb = $('rdxPdf');
       if (!(pb && shown(pb))) { var fi = $('rdFile'); if (fi) { redoTapAt = Date.now(); redoArmed = Date.now(); try { fi.click(); } catch (x) {} } }
     }
