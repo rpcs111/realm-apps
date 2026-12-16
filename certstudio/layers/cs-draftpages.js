@@ -40,6 +40,12 @@
     '.csNoSignIn{display:none!important}',
     'html body button.amx{display:none!important}',
     '#am .csChkOff{display:none!important}',
+    'html body #certPane .iaudtitle button.amx{display:inline-flex!important}',
+    '#cSysMsg.csDrvOff{display:none!important}',
+    '@media (max-width:599px){html.csPgOn #certPane,html.csPgOn #certPane .main,html.csPgOn body{padding-bottom:110px!important;scroll-padding-bottom:110px!important}}',
+    'html.csRedoPick #redoPane{visibility:hidden!important;pointer-events:none!important}',
+    '.csBkRow{border-left:5px solid #2e7d32}',
+    '.csBkRow button{min-height:44px}',
     '.csAcctLine{font:600 13px system-ui,sans-serif;color:#2e5d7a;margin:4px 0 8px}'
   ].join('\n');
   document.head.appendChild(css);
@@ -206,7 +212,15 @@
     var pane = $('redoPane'); if (!pane || !pane.classList.contains('on')) return;
     if (Date.now() - redoTapAt > 600000) return;
     var back = $('rdxExit'); if (back && !shown(back)) back = null;
-    if (back) { back.click(); setTimeout(landCert, 150); }
+    var c = Ct();
+    if (!(c && c.site) && $('rdApply')) {
+      /* the file was picked straight into the reader (gated Redo was on its Read step): start the re-cert now */
+      redoAt = Date.now(); try { $('rdApply').click(); } catch (x) {}
+    }
+    back = $('rdxExit');
+    if (back) { back.click(); }
+    var pz = $('redoPane'); if (pz) pz.style.removeProperty('visibility');
+    setTimeout(landCert, 150);
   }
   function redoHooks() {
     var rb = $('redoBtn'), fi = $('rdFile');
@@ -218,14 +232,18 @@
         redoArmed = Date.now();
         if ($('rdxPickMsg')) return; /* gated copy: handled below */
         var fi = $('rdFile');
-        if (e.isTrusted && fi && $('rdModal')) { try { fi.click(); } catch (x) {} }
+        if (fi && $('rdModal')) { try { fi.click(); } catch (x) {} }
       }, false);
       /* gated copy: its Redo handler stops the click at the button, so watch in capture and act right after the tap (still inside the tap) */
       window.addEventListener('click', function (e) {
-        var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t || !e.isTrusted || !$('redoPane')) return;
+        var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t) return;
         redoArmed = Date.now();
         Promise.resolve().then(function () {
-          var pb = $('rdxPdf'); if (pb && shown(pb)) { redoTapAt = Date.now(); pb.click(); }
+          var pn = $('redoPane'); if (!pn || jobHasReport()) return;
+          var pb = $('rdxPdf');
+          if (pb && shown(pb)) { redoTapAt = Date.now(); pb.click(); return; }
+          /* gated Redo went straight to its Read step (a draft is open): open the picker itself */
+          var fi = $('rdFile'); if (fi) { redoTapAt = Date.now(); redoArmed = Date.now(); try { fi.click(); } catch (x) {} }
         });
         setTimeout(function () { var pb = $('rdxPdf'); if (pb && shown(pb) && Date.now() - redoTapAt > 5000) { redoTapAt = Date.now(); pb.click(); } }, 0);
       }, true);
@@ -236,7 +254,7 @@
       new MutationObserver(function () {
         if (fd.hidden || !redoArmed || Date.now() - redoArmed > 180000) return;
         redoArmed = 0;
-        if ($('rdxPickMsg')) { setTimeout(gatedAfterPick, 300); setTimeout(gatedAfterPick, 1200); return; }
+        if ($('redoPane')) { setTimeout(gatedAfterPick, 300); setTimeout(gatedAfterPick, 1200); return; }
         setTimeout(function () { redoAt = Date.now(); ap.click(); setTimeout(landCert, 150); setTimeout(landCert, 700); }, 60);
       }).observe(fd, { attributes: true, attributeFilter: ['hidden'] });
     }
@@ -245,14 +263,39 @@
     var m = $('rdModal'); if (m) m.classList.remove('on');
     var tc = $('tabCert'); if (tc && !tc.classList.contains('active')) { tc.click(); try { if (!tc.classList.contains('active') && typeof showTab === 'function') showTab(true); } catch (x) {} }
     window.scrollTo(0, 0);
-    if (!landCert.t || Date.now() - landCert.t > 2000) { landCert.t = Date.now(); say('Re-cert started. Type straight into the certificate.'); }
+    if (!landCert.t || Date.now() - landCert.t > 2000) { landCert.t = Date.now(); say(bkDoneTap && Date.now() - bkDoneTap < 600000 ? 'Previous job saved to Drafts' : 'Re-cert started. Type straight into the certificate.'); }
     sync(true);
   }
+  var gatedPickTap = 0;
   API.redoHooks = redoHooks;
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t) return;
+    bkTap = Date.now();
+    if (backupJob()) bkDoneTap = bkTap;
+    var pn = $('redoPane') || $('rdxExit') || $('tabDrafts');
+    if (pn && !jobHasReport()) {
+      setTimeout(function () { var p2 = $('redoPane'); if (p2 && p2.classList.contains('on') && Date.now() - gatedPickTap < 600000) p2.style.setProperty('visibility', 'hidden', 'important'); }, 0);
+      de.classList.add('csRedoPick'); pn.style.setProperty('visibility', 'hidden', 'important');
+      gatedPickTap = Date.now();
+      var pb = $('rdxPdf');
+      if (!(pb && shown(pb))) { var fi = $('rdFile'); if (fi) { redoTapAt = Date.now(); redoArmed = Date.now(); try { fi.click(); } catch (x) {} } }
+    }
+  }, true);
+  window.addEventListener('focus', function () { setTimeout(function () { var pn = $('redoPane'); if (!pn || !pn.classList.contains('on')) de.classList.remove('csRedoPick'); }, 800); });
+  /* the clearing step itself: back up right before resetBoth if the tap did not already */
+  function hookReset() {
+    try {
+      if (typeof resetBoth === 'function' && !resetBoth.__csBk) {
+        var o = resetBoth;
+        var w = function () { if (!(bkDoneTap && Date.now() - bkDoneTap < 600000)) { backupJob(); } return o.apply(this, arguments); };
+        w.__csBk = true; resetBoth = w;
+      }
+    } catch (e) {}
+  }
 
 
   /* ---------- Redo cert on a job that already has its old report: one tap opens THAT job's pages ---------- */
-  var redoJob = false, redoKeep = null;
+  var redoJob = false, redoKeep = null, redoDated = '';
   function jobHasReport() {
     var s = St(); if (!s || !s.site) return false;
     if (s.aerial) return true;
@@ -260,6 +303,7 @@
   }
   function plusYear(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return d; return (+m[1] + 1) + '-' + m[2] + '-' + m[3]; }
   function closeRedoUi() {
+    var pz = $('redoPane'); if (pz) pz.style.removeProperty('visibility'); de.classList.remove('csRedoPick');
     var m = $('rdModal'); if (m) m.classList.remove('on');
     var pane = $('redoPane'); if (pane && pane.classList.contains('on')) { var x = $('rdxExit'); if (x) x.click(); }
   }
@@ -299,12 +343,15 @@
   function redoFromJob() {
     var s = St(), c = Ct();
     redoKeep = { site: s.site, aerial: s.aerial, pages: JSON.parse(JSON.stringify(s.pages || [])) };
+    if (!redoDated && s.csRedoDated) redoDated = s.csRedoDated;
     redoJob = true; redoAt = Date.now();
     /* dates move on a year from the old report, and stay editable */
     try {
       if (c) {
         var base = c.date || s.date;
-        if (base) { c.date = plusYear(base); c.conducted = c.date; c.due = plusYear(c.date); s.date = c.date; s.due = c.due; }
+        var tag = 'done|' + (redoKeep.site || '');
+        if (base && redoDated !== tag) { c.date = plusYear(base); c.conducted = c.date; c.due = plusYear(c.date); s.date = c.date; s.due = c.due; redoDated = tag; try { s.csRedoDated = tag; } catch (e) {} }
+        else if (s.csRedoDated) redoDated = s.csRedoDated;
       }
       if (typeof syncUI === 'function') syncUI(); if (typeof cSync === 'function') cSync();
     } catch (e) {}
@@ -313,7 +360,7 @@
   }
   API.redoFromJob = redoFromJob;
   window.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t || !e.isTrusted) return;
+    var t = e.target && e.target.closest && e.target.closest('#redoBtn'); if (!t) return;
     if (!jobHasReport()) return;
     e.preventDefault(); e.stopImmediatePropagation();
     redoFromJob();
@@ -324,13 +371,86 @@
   function goCert() { var t = $('tabCert'); if (t) t.click(); window.scrollTo(0, 0); sync(true); }
   function goPlanPage(i) { var t = $('tabPlan'); if (t && !t.classList.contains('active')) t.click(); go(i); sync(true); }
 
+
+
+  /* ---------- r3 fixes (ELON r2) ---------- */
+  /* 1. Before any Redo clears the job, keep the whole current job (all 4 storage keys) as a draft on this phone */
+  var BK = 'cs-draftpages-redo-backups-v1', BKKEYS = ['realm-stamper', 'realm-cert', 'cs-jobs-v1', 'realm-resume-v1'];
+  var bkTap = 0, bkDoneTap = 0;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function jobNow() {
+    var s = St(), c = Ct();
+    var has = !!(s && (s.site || (s.items || []).length || s.aerial || (s.pages || []).some(function (p) { return p && ((p.items || []).length || p.aerial); }))) || !!(c && (c.site || c.client || c.building));
+    return has;
+  }
+  function backups() { try { var a = JSON.parse(lsGet(BK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function backupJob() {
+    if (!jobNow()) return false;
+    try { if (typeof save === 'function') save(); } catch (e) {}
+    try { if (typeof cSave === 'function') cSave(); } catch (e) {}
+    var o = {}; BKKEYS.forEach(function (k) { var v = lsGet(k); if (v != null) o[k] = v; });
+    if (!Object.keys(o).length) return false;
+    var s = St(), c = Ct();
+    var site = (s && s.site) || (c && c.site) || 'Untitled job';
+    var a = backups();
+    var last = a[a.length - 1];
+    if (last && JSON.stringify(last.keys) === JSON.stringify(o)) return true; /* same job already kept */
+    a.push({ id: 'bk' + Date.now().toString(36), at: Date.now(), site: site, keys: o });
+    try { localStorage.setItem(BK, JSON.stringify(a)); } catch (e) { return false; }
+    return true;
+  }
+  function restoreBackup(id) {
+    var b = backups().filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    backupJob(); /* keep whatever is open now as well */
+    BKKEYS.forEach(function (k) { if (b.keys[k] != null) { try { localStorage.setItem(k, b.keys[k]); } catch (e) {} } });
+    try { sessionStorage.setItem('cs-draftpages-restored', b.site || ''); } catch (e) {}
+    location.reload();
+  }
+  function bkLabel(b) { var d = new Date(b.at); return 'DRAFT \u00B7 ' + (b.site || 'Untitled job') + ' \u00B7 saved before Redo ' + d.toLocaleString(); }
+  function bkRow(b, gated) {
+    var d = mk('div', null, ''); d.className = 'r amb csBkRow'; d.setAttribute('data-bk', b.id);
+    var t = mk('b', null, bkLabel(b)); d.appendChild(t);
+    var sm = mk('small', null, 'Kept on this phone when Redo started. Opens the whole job as it was.'); d.appendChild(sm);
+    var bt = mk('button', null, 'Open draft'); bt.type = 'button';
+    bt.addEventListener('click', function () { restoreBackup(b.id); });
+    d.appendChild(bt);
+    return d;
+  }
+  function bkInject() {
+    var a = backups(); if (!a.length) return;
+    /* Start / list sheet: under "Pick up where we left off" */
+    var rs = $('rs');
+    if (rs && shown(rs)) {
+      var p = rs.firstElementChild || rs;
+      var hs = qa('h3', rs).filter(function (h) { return /Pick up where we left off/.test(h.textContent || ''); })[0];
+      if (hs && !rs.querySelector('.csBkRow')) {
+        var anchor = hs;
+        a.slice().reverse().forEach(function (b) { var r = bkRow(b); anchor.parentNode.insertBefore(r, anchor.nextSibling); });
+      }
+    }
+    /* gated Drafts pane */
+    var dp = $('draftsPane');
+    if (dp && shown(dp) && !dp.querySelector('.csBkRow')) {
+      var host = dp.querySelector('.drafts-list') || dp;
+      a.slice().reverse().forEach(function (b) { host.insertBefore(bkRow(b, true), host.firstChild); });
+    }
+  }
+  function drvLine() {
+    var m = $('cSysMsg'); if (!m) return;
+    m.classList.toggle('csDrvOff', /Works when you are signed in to Chrome with your Realm Google account/.test(m.textContent || ''));
+  }
+  function hideChoice() {
+    qa('.rdx-choice-line').forEach(function (l) { var box = l.closest('.rdx-choice') || l.parentNode; if (box && !box.classList.contains('csChoiceOff')) { box.classList.add('csChoiceOff'); box.style.display = 'none'; } });
+  }
+
   function boot() {
     if (!$('c')) { setTimeout(boot, 200); return; }
     document.body.appendChild(bar); document.body.appendChild(pick); document.body.appendChild(note);
-    words(); account(); banner(); checks(); redoHooks(); watch();
+    words(); account(); banner(); checks(); redoHooks(); hookReset(); drvLine(); bkInject(); watch();
+    try { var rs0 = sessionStorage.getItem('cs-draftpages-restored'); if (rs0 !== null) { sessionStorage.removeItem('cs-draftpages-restored'); setTimeout(function () { say('Draft opened: ' + rs0); }, 600); } } catch (e) {}
     try { var wt = 0; new MutationObserver(function () { if (wt) return; wt = setTimeout(function () { wt = 0; words(); }, 0); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'title', 'placeholder'] }); } catch (e) {}
     setInterval(function () { watch(); }, 350);
-    setInterval(function () { words(); account(); banner(); checks(); redoHooks(); }, 700);
+    setInterval(function () { words(); account(); banner(); checks(); redoHooks(); hookReset(); drvLine(); hideChoice(); bkInject(); }, 700);
     addEventListener('resize', function () { sync(true); });
     document.addEventListener('click', function () { setTimeout(function () { sync(false); }, 30); }, true);
     API.ready = true;

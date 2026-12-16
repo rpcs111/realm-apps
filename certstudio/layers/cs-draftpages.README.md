@@ -19,3 +19,11 @@ How to build a test copy: insert the file as `<script id="csDraftPagesLayer">...
 8. **No per-field Amend buttons.** The small pencil Amend buttons beside certificate fields are hidden, so each field is edited by tapping it and typing. The toolbar Amend, the side-rail Amend and the header Amend stay.
 9. **Redo cert on a job that already has its old report.** When the open job has its plan image, one tap on Redo cert opens that job's own pages: no file picker, no pop-up. Page 1 is the old marked-up anchor plan (the job's plan image; if the old plan came in as an overlay on a blank aerial, it becomes the plan itself). Next goes on to the certificate, where all text and dates can be edited; previous returns to the plan. The dates move on one year from the old report and stay editable. A job with no plan still uses the file picker as before.
 10. **No check panel.** The Diary / Gmail / Drive "In alliance" check section in Amend is hidden, so no red "Check failed" cards show.
+
+## r3 fixes (ELON r2 gate, 16 Dec 2026)
+11. Redo backup: before any Redo clears the job, the whole current job (plan, certificate, jobs list and resume keys, whichever exist) is kept as a draft on this phone, with no pop-up. The toast says "Previous job saved to Drafts". The kept copy shows in Start / list under "Pick up where we left off" (and in the gated Drafts pane) with an "Open draft" button that puts the job back.
+12. Job Redo dates: the dates move on one year only once per re-cert for that job. Extra Redo taps leave them as they are.
+13. The "✎ Amend" beside the certificate title is shown again. The per-field ✎ / ✎ Amend buttons stay hidden.
+14. The Drive block line about being signed in to Chrome with the Realm Google account is hidden.
+15. Gated page, no plan open: one Redo tap opens the file picker. The Redo screen stays hidden while picking and the "saved draft from another device differs" card is hidden. With no job open the old cert loads and the certificate opens. Known open: with a draft open and no plan image, the picked file is not yet applied.
+16. At phone width the certificate form gets bottom padding so the last field scrolls clear of the page bar.
