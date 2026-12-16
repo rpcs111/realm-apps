@@ -41,6 +41,7 @@
     'html body button.amx{display:none!important}',
     '#am .csChkOff{display:none!important}',
     'html body #certPane .iaudtitle button.amx{display:inline-flex!important}',
+    'html body #certPane .iaudtitle button.amx{min-height:44px!important;min-width:44px!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important}',
     '#cSysMsg.csDrvOff{display:none!important}',
     '@media (max-width:599px){html.csPgOn #certPane,html.csPgOn #certPane .main,html.csPgOn body{padding-bottom:110px!important;scroll-padding-bottom:110px!important}}',
     'html.csRedoPick #redoPane{visibility:hidden!important;pointer-events:none!important}',
