@@ -1,7 +1,7 @@
 /* preview-sa3 storage guard (Builder · Ara, 16 Dec 2026).
    Every localStorage / sessionStorage key and IndexedDB name this page uses gets the prefix "sa3prev_",
    so the preview never writes the live Cert Studio keys. Live keys are only READ, once, to copy a
-   Rutherford job into the preview prefix. Sample data loads ONLY when the URL has ?sample=1. */
+   job into the preview prefix. Sample data loads ONLY when the URL has ?sample=1. */
 (function () {
   'use strict';
   var P = 'sa3prev_';
@@ -41,17 +41,17 @@
   var started = gGet.call(LS, P + '__sa3prev_started');
   var found = false;
 
-  function looksRutherford(s) { return typeof s === 'string' && /rutherford/i.test(s); }
-  function jobFrom(v) {
-    /* returns {S, C} if v holds a job whose address text mentions Rutherford */
-    try {
-      var o = JSON.parse(v);
-      if (!o || typeof o !== 'object') return null;
-      var D = o.data && typeof o.data === 'object' ? o.data : o;
-      if (D.S && typeof D.S === 'object' && (looksRutherford(D.S.site) || looksRutherford(o.addr) || looksRutherford(D.C && D.C.site))) return { S: D.S, C: D.C || null };
-      if (looksRutherford(o.site)) return { S: o, C: null };
-    } catch (e) {}
-    return null;
+  function parse(v) { try { var o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+  function hasPlan(S) {
+    if (!S || typeof S !== 'object') return false;
+    if (S.aerial) return true;
+    return (S.pages || []).some(function (p) { return p && p.aerial; });
+  }
+  function jobOfKeys(keys) {
+    /* keys = a job's stored localStorage values */
+    if (!keys || typeof keys !== 'object') return null;
+    var S = parse(keys['realm-stamper']); if (!S || !hasPlan(S)) return null;
+    return { S: S, C: parse(keys['realm-cert']) };
   }
   function putJob(j) {
     try {
@@ -60,47 +60,51 @@
       found = true;
     } catch (e) {}
   }
-  function scanLiveLS() {
-    var certC = null;
-    for (var i = 0; i < rawLen(LS) && !found; i++) {
-      var k = gKey.call(LS, i); if (!k || k.indexOf(P) === 0) continue;
-      var v = gGet.call(LS, k); if (!looksRutherford(v)) continue;
-      var j = jobFrom(v); if (!j) continue;
-      if (!j.C && k === 'realm-stamper') { try { certC = JSON.parse(gGet.call(LS, 'realm-cert') || 'null'); } catch (e) {} j.C = certC; }
-      putJob(j);
-    }
+  function liveKeys() {
+    var o = {};
+    for (var i = 0; i < rawLen(LS); i++) { var k = gKey.call(LS, i); if (k && k.indexOf(P) !== 0) o[k] = gGet.call(LS, k); }
+    return o;
   }
-  function scanLiveIDB(done) {
-    var names = ['cs-jobs'], left = names.length;
-    names.forEach(function (n) {
-      var q; try { q = window.__sa3prevOpenRaw(n); } catch (e) { if (!--left) done(); return; }
-      q.onerror = function () { if (!--left) done(); };
-      q.onupgradeneeded = function () { try { q.transaction.abort(); } catch (e) {} }; /* never create a live db */
-      q.onsuccess = function () {
-        var db = q.result, stores = Array.prototype.slice.call(db.objectStoreNames);
-        if (!stores.length) { db.close(); if (!--left) done(); return; }
-        var t = db.transaction(stores, 'readonly'), pend = stores.length;
-        stores.forEach(function (s) {
-          var r = t.objectStore(s).getAll();
-          r.onsuccess = function () {
-            (r.result || []).forEach(function (rec) {
-              if (found) return;
-              var txt = ''; try { txt = JSON.stringify(rec); } catch (e) {}
-              if (!looksRutherford(txt)) return;
-              var cands = [rec, rec && rec.snap, rec && rec.data, rec && rec.job];
-              if (rec && rec.keys) cands.push(rec.keys);
-              cands.forEach(function (c) {
-                if (found || !c || typeof c !== 'object') return;
-                if (c.S) { var j = jobFrom(JSON.stringify(c)); if (j) putJob(j); return; }
-                if (c['realm-stamper']) { var j2 = jobFrom(c['realm-stamper']); if (j2) { if (!j2.C && c['realm-cert']) { try { j2.C = JSON.parse(c['realm-cert']); } catch (e) {} } putJob(j2); } return; }
-                var j3 = jobFrom(JSON.stringify(c)); if (j3) putJob(j3);
-              });
-            });
-            if (!--pend) { db.close(); if (!--left) done(); }
-          };
-          r.onerror = function () { if (!--pend) { db.close(); if (!--left) done(); } };
-        });
+  function readParked(done) {
+    /* read-only look at the live jobs store; never creates it */
+    var out = {}, q;
+    try { q = window.__sa3prevOpenRaw('cs-jobs'); } catch (e) { done(out); return; }
+    q.onerror = function () { done(out); };
+    q.onupgradeneeded = function () { try { q.transaction.abort(); } catch (e) {} };
+    q.onsuccess = function () {
+      var db = q.result;
+      if (!db.objectStoreNames.length) { db.close(); done(out); return; }
+      var st = db.transaction(db.objectStoreNames[0], 'readonly').objectStore(db.objectStoreNames[0]);
+      var rk = st.getAllKeys(), rv = st.getAll();
+      rv.onsuccess = function () {
+        var ks = rk.result || [], vs = rv.result || [];
+        for (var i = 0; i < vs.length; i++) out[String(ks[i])] = vs[i];
+        db.close(); done(out);
       };
+      rv.onerror = function () { db.close(); done(out); };
+    };
+  }
+  function pickJob(done) {
+    /* the highlighted (active) live job if there is one, else the most recent live job that has a plan image */
+    var lk = liveKeys(), R = parse(lk['cs-jobs-v1']) || {};
+    var jobs = R.jobs && typeof R.jobs === 'object' ? R.jobs : {};
+    var active = R.active && R.active !== '__closed' && jobs[R.active] ? R.active : null;
+    readParked(function (parked) {
+      function jobFor(k) {
+        if (k === active) { var j = jobOfKeys(lk); if (j) return j; }
+        var p = parked[k];
+        return p && p.keys ? jobOfKeys(p.keys) : null;
+      }
+      if (active) { var ja = jobFor(active); if (ja) { putJob(ja); done(); return; } }
+      if (!R.jobs) { var jc = jobOfKeys(lk); if (jc) { putJob(jc); done(); return; } }
+      var best = null, bestAt = -1;
+      Object.keys(jobs).forEach(function (k) {
+        var j = jobFor(k); if (!j) return;
+        var m = jobs[k] || {}, at = Math.max(+m.savedAt || 0, +m.openedAt || 0, +(parked[k] && parked[k].at) || 0);
+        if (at > bestAt) { bestAt = at; best = j; }
+      });
+      if (best) putJob(best);
+      done();
     });
   }
 
@@ -144,7 +148,7 @@
   function showLater() {
     var go = function () {
       tag();
-      if (!sample && !gGet.call(LS, P + 'realm-stamper')) banner('Open the Rutherford draft from Drafts');
+      if (!sample && !gGet.call(LS, P + 'realm-stamper')) banner("Open the job's draft from Drafts");
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
   }
@@ -153,17 +157,16 @@
     if (!started) { loadSample(); gSet.call(LS, P + '__sa3prev_started', '1'); }
     showLater();
   } else if (!started) {
-    scanLiveLS();
-    if (found) { gSet.call(LS, P + '__sa3prev_started', '1'); showLater(); }
-    else {
-      scanLiveIDB(function () {
-        gSet.call(LS, P + '__sa3prev_started', '1');
-        if (found) { location.reload(); return; }
-        showLater();
-      });
-      /* if IndexedDB never answers, still show the plain step */
-      setTimeout(function () { if (!gGet.call(LS, P + '__sa3prev_started')) { gSet.call(LS, P + '__sa3prev_started', '1'); showLater(); } }, 2500);
-    }
+    var fin = false;
+    var finishPick = function () {
+      if (fin) return; fin = true;
+      gSet.call(LS, P + '__sa3prev_started', '1');
+      if (found) { location.reload(); return; }
+      showLater();
+    };
+    try { pickJob(finishPick); } catch (e) { finishPick(); }
+    /* if IndexedDB never answers, still show the plain step */
+    setTimeout(function () { if (!gGet.call(LS, P + '__sa3prev_started')) finishPick(); }, 2500);
   } else {
     showLater();
   }
