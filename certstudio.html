@@ -1903,10 +1903,75 @@
     }
   });
 
+  /* ===== DIRECT-OPEN DEEP LINKS =====
+     ?open=<id|title-slug|title text>  (aliases: ?doc=, #open=)  optional &page=<1-based> */
+  function csSlug(t) {
+    return String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function readDeepLink() {
+    var q = new URLSearchParams(location.search || '');
+    var h = String(location.hash || '').replace(/^#/, '');
+    var hq = new URLSearchParams(h.indexOf('=') >= 0 ? h : '');
+    var val = q.get('open') || q.get('doc') || hq.get('open') || hq.get('doc') || '';
+    var page = q.get('page') || hq.get('page') || '';
+    try { val = decodeURIComponent(val); } catch (e) {}
+    return { val: val.trim(), page: parseInt(page, 10) };
+  }
+  function findDeepLinkCert(list, val) {
+    var v = val.toLowerCase();
+    var vs = csSlug(val);
+    if (!vs) return null;
+    var hit = list.find(function(c) { return String(c.id).toLowerCase() === v; });
+    if (hit) return hit;
+    hit = list.find(function(c) { return csSlug(c.name) === vs || csSlug(c.id) === vs || csSlug(String(c.id).replace(/^seed-/, '')) === vs; });
+    if (hit) return hit;
+    var subs = list.filter(function(c) {
+      return String(c.name || '').toLowerCase().indexOf(v) >= 0 || csSlug(c.name).indexOf(vs) >= 0;
+    });
+    subs.sort(function(a, b) { return String(a.name || '').length - String(b.name || '').length; });
+    return subs[0] || null;
+  }
+  var deepLinkDone = false;
+  async function openFromDeepLink() {
+    if (deepLinkDone) return;
+    deepLinkDone = true;
+    var dl = readDeepLink();
+    if (!dl.val) return;
+    var all = await dbGetAll();
+    var cert = findDeepLinkCert(all, dl.val);
+    if (!cert) return;
+    await openCert(cert.id);
+    var total = (currentCert && currentCert.pages) ? currentCert.pages.length : 0;
+    if (dl.page >= 1 && dl.page <= total) {
+      var idx = dl.page - 1;
+      setActivePage(idx);
+      var jump = function() {
+        var wrap = pagesScroll.querySelector('.page-wrap[data-page-idx="' + idx + '"]');
+        if (wrap) pagesScroll.scrollTop += wrap.getBoundingClientRect().top - pagesScroll.getBoundingClientRect().top - 8;
+      };
+      jump();
+      setTimeout(jump, 250);
+      pagesScroll.querySelectorAll('img.page-bg').forEach(function(im) {
+        if (!im.complete) im.addEventListener('load', jump, { once: true });
+      });
+      setTimeout(function() {
+        pagesScroll.querySelectorAll('img.page-bg').forEach(function(im) { im.removeEventListener('load', jump); });
+      }, 4000);
+    }
+    // Clear the deep-link params so refresh / Back never re-forces the document open
+    try {
+      var u = new URL(location.href);
+      ['open', 'doc', 'page'].forEach(function(k) { u.searchParams.delete(k); });
+      if (/open=|doc=/.test(u.hash)) u.hash = '';
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+
   (async function init() {
     try {
       await ensureSeeded();
       await renderLibrary();
+      await openFromDeepLink();
     } catch (err) {
       console.error('Init error:', err);
       showToast('Load error: ' + err.message);
