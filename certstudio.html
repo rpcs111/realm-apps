@@ -894,7 +894,8 @@
       stage.appendChild(layer);
 
       layer.addEventListener('pointerdown', function(e) {
-        if (e.target !== layer) return;
+        var allowOnWhiteout = (activeTool === 'text' || ANCHOR_TYPES[activeTool]) && e.target.classList && e.target.classList.contains('mark-whiteout');
+        if (e.target !== layer && !allowOnWhiteout) return;
         setActivePage(pageIdx);
         if (activeTool === 'pick') {
           clearSelection();
@@ -1087,6 +1088,7 @@
 
     el.addEventListener('pointerdown', function(e) {
       if (e.target.closest('.wo-resize')) return;
+      if (item.type === 'whiteout' && (activeTool === 'text' || ANCHOR_TYPES[activeTool])) return;
       e.stopPropagation();
       e.preventDefault();
       setActivePage(pageIdx);
