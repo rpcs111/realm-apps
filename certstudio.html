@@ -857,13 +857,12 @@
         name: 'Castle Hill Buildings A & B',
         subtitle: 'Height Safety Certificate + Plans A & B • 7 pages',
         seed: true,
+        rev: 2,
         order: 3,
         updatedAt: now + 200,
         pages: [
-          { id: 'p1', label: 'Compliance Certificate (p.1)', src: 'plan-assets/sc-blank-1.svg', items: [
-            { id: 'ch-t1', type: 'text', x: 74, y: 46.8, text: 'Castle Hill Buildings A & B', scale: 1, rot: 0 }
-          ]},
-          { id: 'p2', label: 'Compliance Certificate (p.2)', src: 'plan-assets/sc-blank-2.svg', items: [] },
+          { id: 'p1', label: 'Compliance Certificate (p.1)', src: 'plan-assets/sc-castlehill-ab-1.svg', items: [] },
+          { id: 'p2', label: 'Compliance Certificate (p.2)', src: 'plan-assets/sc-castlehill-ab-2.svg', items: [] },
           { id: 'p3', label: MANUAL_PAGES[0].label, src: MANUAL_PAGES[0].src, items: [] },
           { id: 'p4', label: MANUAL_PAGES[1].label, src: MANUAL_PAGES[1].src, items: [] },
           { id: 'p5', label: MANUAL_PAGES[2].label, src: MANUAL_PAGES[2].src, items: [] },
@@ -960,6 +959,8 @@
       if (sd.rev && (ex.rev || 1) < sd.rev) {
         var untouched = !ex.userEdited && (sd.id === 'seed-spotlight-box-hill-solar' || (sd.id === 'seed-castlehill-c' && (ex.pages || []).every(function(pg) {
           return (pg.items || []).every(function(it) { return it.id === 'chc-t1'; });
+        })) || (sd.id === 'seed-castlehill-ab' && (ex.pages || []).every(function(pg) {
+          return (pg.items || []).every(function(it) { return it.id === 'ch-t1'; });
         })) || (ex.pages || []).every(function(pg) {
           return !(pg.items && pg.items.length);
         }));
