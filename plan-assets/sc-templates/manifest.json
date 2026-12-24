@@ -1,0 +1,164 @@
+{
+  "templates": [
+    {
+      "id": "anchor-certification-certificate-only-original-sc-blank",
+      "title": "Anchor Certification - Certificate Only (SafetyCulture)",
+      "file": "plan-assets/sc-templates/Anchor_Certification_Certificate_Only_original_SC_blank.b64",
+      "pages": 11,
+      "skipCover": true,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "inspection-report-report",
+      "title": "Inspection Report",
+      "file": "plan-assets/sc-templates/Inspection_Report_Report.b64",
+      "pages": 5,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "height-safety-system-inspection-and-recertification",
+      "title": "Height Safety System Inspection and Recertification",
+      "file": "plan-assets/sc-templates/Height_Safety_System_Inspection_and_Recertification.b64",
+      "pages": 12,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "working-at-heights-inspection",
+      "title": "Working at Heights Inspection",
+      "file": "plan-assets/sc-templates/Working_at_Heights_Inspection.b64",
+      "pages": 13,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "safety-pack",
+      "title": "Safety Pack",
+      "file": "plan-assets/sc-templates/Safety_Pack.b64",
+      "pages": 5,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "safety-walk-checklist",
+      "title": "Safety Walk Checklist",
+      "file": "plan-assets/sc-templates/Safety_Walk_Checklist.b64",
+      "pages": 15,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "take-5-safety-checklist",
+      "title": "Take 5 Safety Checklist",
+      "file": "plan-assets/sc-templates/Take_5_Safety_Checklist.b64",
+      "pages": 5,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "daily-jsa",
+      "title": "Daily JSA",
+      "file": "plan-assets/sc-templates/Daily_JSA.b64",
+      "pages": 6,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "job-safety-analysis-jsa",
+      "title": "Job Safety Analysis (JSA)",
+      "file": "plan-assets/sc-templates/Job_Safety_Analysis_JSA.b64",
+      "pages": 17,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "working-at-heights-swms-template",
+      "title": "Working at Heights SWMS Template",
+      "file": "plan-assets/sc-templates/Working_at_Heights_SWMS_Template.b64",
+      "pages": 7,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "swms-elevating-work-platform-ewp",
+      "title": "SWMS Elevating Work Platform (EWP) operation",
+      "file": "plan-assets/sc-templates/SWMS_Elevating_Work_Platform_EWP.b64",
+      "pages": 38,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "falls-emergency-rescue-plan",
+      "title": "Falls Emergency Rescue Plan",
+      "file": "plan-assets/sc-templates/Falls_Emergency_Rescue_Plan.b64",
+      "pages": 7,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "rpcs-form-01-toolbox-talk-ohs-meeting-record",
+      "title": "RPCS-FORM-01 Toolbox Talk / OHS Meeting Record",
+      "file": "plan-assets/sc-templates/RPCS-FORM-01_Toolbox_Talk_OHS_Meeting_Record.b64",
+      "pages": 9,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "toolbox-talk-discussion",
+      "title": "Toolbox Talk Discussion",
+      "file": "plan-assets/sc-templates/Toolbox_Talk_Discussion.b64",
+      "pages": 6,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "rpcs-form-03-vehicle-inspection-checklist",
+      "title": "RPCS-FORM-03 Vehicle Inspection Checklist",
+      "file": "plan-assets/sc-templates/RPCS-FORM-03_Vehicle_Inspection_Checklist.b64",
+      "pages": 6,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "rpcs-form-05-employee-training-log",
+      "title": "RPCS-FORM-05 Employee Training Log",
+      "file": "plan-assets/sc-templates/RPCS-FORM-05_Employee_Training_Log.b64",
+      "pages": 5,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "rpcs-form-06-employee-qualification-register",
+      "title": "RPCS-FORM-06 Employee Qualification Register",
+      "file": "plan-assets/sc-templates/RPCS-FORM-06_Employee_Qualification_Register.b64",
+      "pages": 3,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "rpcs-form-07-rope-log",
+      "title": "RPCS-FORM-07 Rope Log",
+      "file": "plan-assets/sc-templates/RPCS-FORM-07_Rope_Log.b64",
+      "pages": 5,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "incident-injury-report-form",
+      "title": "Incident / Injury Report Form",
+      "file": "plan-assets/sc-templates/Incident_Injury_Report_Form.b64",
+      "pages": 23,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    },
+    {
+      "id": "expense-claim-form",
+      "title": "Expense Claim Form",
+      "file": "plan-assets/sc-templates/Expense_Claim_Form.b64",
+      "pages": 17,
+      "skipCover": false,
+      "creator": "SafetyCulture"
+    }
+  ]
+}
