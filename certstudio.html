@@ -37,23 +37,36 @@
   #libraryView {
     display: flex; flex-direction: column; height: 100%; width: 100%;
   }
-  .lib-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; background: var(--bg-panel);
-    border-bottom: 1px solid var(--border); flex-shrink: 0;
-  }
-  .lib-brand { display: flex; align-items: center; gap: 10px; }
-  .lib-logo {
-    width: 32px; height: 32px; border-radius: 8px;
-    background: linear-gradient(135deg, #22c55e, #15803d);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 16px; color: #fff;
-  }
-  .lib-title { font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .lib-header, .lib-brand, .lib-logo, .lib-title { display: none; }
 
   .lib-actions {
-    display: flex; gap: 6px; padding: 10px 14px 6px; flex-wrap: wrap;
-    flex-shrink: 0; max-width: 720px; width: 100%; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 14px 14px 8px; flex-shrink: 0; max-width: 720px; width: 100%; margin: 0 auto;
+  }
+  .home-btn {
+    min-height: 72px; border-radius: 14px; background: var(--accent); color: #fff;
+    font-size: 20px; font-weight: 800; letter-spacing: 0.01em;
+  }
+  .home-btn:active { transform: scale(0.98); background: var(--accent-hover); }
+  .home-btn.alt { background: #1e293b; border: 1px solid #475569; }
+  .home-sheet {
+    display: none; flex-direction: column; gap: 6px;
+    max-width: 692px; width: calc(100% - 28px); margin: 0 auto 8px;
+  }
+  .home-sheet.show { display: flex; }
+  .home-pick {
+    min-height: 44px; border-radius: 10px; background: #1e293b; border: 1px solid #475569;
+    color: #fff; font-size: 15px; font-weight: 700; text-align: left; padding: 0 12px;
+  }
+  .home-pick:active { background: #334155; }
+  .lib-foot {
+    flex-shrink: 0; display: flex; justify-content: center; gap: 14px;
+    padding: 6px 12px 10px; color: #64748b; font-size: 12px;
+  }
+  .lib-foot button { color: #64748b; font-size: 12px; font-weight: 600; }
+  .saved-label {
+    max-width: 692px; margin: 4px auto 6px; padding: 0 2px;
+    color: #94a3b8; font-size: 12px; font-weight: 700;
   }
   .btn-primary {
     flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -152,6 +165,11 @@
     flex-shrink: 0; z-index: 25;
   }
   .edit-bar.show { display: flex; }
+  .draw-strip {
+    display: none; align-items: center; gap: 8px;
+    padding: 4px 8px; background: #162032; border-bottom: 1px solid var(--border);
+  }
+  .draw-strip.show { display: flex; }
   .edit-bar .eb-count {
     font-size: 12px; font-weight: 700; color: #e2e8f0; white-space: nowrap;
     padding: 0 2px;
@@ -314,7 +332,8 @@
     transform: translate(-50%, -50%);
     touch-action: none;
     cursor: grab;
-    min-width: 38px; min-height: 38px;
+    min-width: 0; min-height: 0;
+    padding: 4px;
     display: flex; align-items: center; justify-content: center;
     z-index: 5;
     user-select: none; -webkit-user-select: none;
@@ -340,8 +359,9 @@
   .draw-dot.green { background: #16a34a; }
   .draw-dot.yellow { background: #eab308; }
   .draw-dot.black { background: #0f172a; border-color: #94a3b8; }
-  .mark-stroke { min-width: 0; min-height: 0; z-index: 6; }
+  .mark-stroke { min-width: 0; min-height: 0; z-index: 6; padding: 6px; }
   .mark-stroke svg { display: block; overflow: visible; pointer-events: stroke; }
+  .mark-stroke .stroke-hit { pointer-events: stroke; }
   .mark.selected .mark-visual {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
@@ -383,7 +403,8 @@
 
   .mark-whiteout {
     transform: none;
-    min-width: 20px; min-height: 14px;
+    min-width: 0; min-height: 0;
+    padding: 0;
     background: #ffffff;
     border: 1px dashed rgba(148,163,184,0.65);
     border-radius: 2px;
@@ -392,15 +413,16 @@
     border: 2px solid #2563eb;
     box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
   }
-  .wo-resize {
-    position: absolute; right: -8px; bottom: -8px;
-    width: 22px; height: 22px; border-radius: 50%;
+  .mk-resize {
+    position: absolute; right: -28px; bottom: -28px;
+    width: 26px; height: 26px; border-radius: 50%;
     background: #2563eb; border: 2px solid #fff;
     touch-action: none; cursor: nwse-resize;
     display: none; align-items: center; justify-content: center;
-    color: #fff; font-size: 11px; font-weight: 800;
+    color: #fff; font-size: 12px; font-weight: 800;
+    z-index: 3;
   }
-  .mark-whiteout.selected .wo-resize { display: flex; }
+  .mark.selected .mk-resize { display: flex; }
 
   #actionPill {
     position: fixed; display: none; align-items: center; gap: 4px;
@@ -471,34 +493,30 @@
 <body>
 
 <div id="libraryView">
-  <div class="lib-header">
-    <div class="lib-brand">
-      <div class="lib-logo">R</div>
-      <div>
-        <div class="lib-title">Cert Studio</div>
-      </div>
-    </div>
-  </div>
-
   <div class="lib-actions">
-    <button id="btnNewBlank" class="btn-primary" type="button">New</button>
-    <button id="btnUploadPdf" class="btn-secondary" type="button">Upload</button>
-    <button id="btnExportLib" class="btn-secondary" type="button">Export</button>
-    <button id="btnImportLib" class="btn-secondary" type="button">Import</button>
+    <button id="btnHomeNew" class="home-btn" type="button">New Cert</button>
+    <button id="btnHomeRecert" class="home-btn alt" type="button">Re-Cert</button>
+    <button id="btnHomeRedo" class="home-btn alt" type="button">Redo</button>
+    <button id="btnHomePlan" class="home-btn alt" type="button">Anchor Plan</button>
     <input id="pdfFileInput" type="file" accept="application/pdf,.pdf,image/*" style="display:none">
     <input id="swapImgInput" type="file" accept="image/*" style="display:none">
     <input id="importFileInput" type="file" accept="application/json,.json" style="display:none">
   </div>
+  <div id="homeSheet" class="home-sheet"></div>
 
   <div class="lib-scroll">
+    <div class="saved-label">Saved</div>
     <div id="certList" class="cert-list"></div>
+  </div>
+  <div class="lib-foot">
+    <button id="btnExportLib" type="button">Export</button>
+    <button id="btnImportLib" type="button">Import</button>
   </div>
 </div>
 
 <div id="editorView">
   <div class="topbar">
-    <button id="btnBackLib" class="tb-btn" type="button">Library</button>
-    <button id="btnNewDoc" class="tb-btn" type="button">New</button>
+    <button id="btnBackLib" class="tb-btn" type="button">Home</button>
     <div id="edTitle" class="tb-title" title="Rename">Certificate</div>
     <input id="titleInput" class="tb-title-input" type="text" hidden>
     <div class="tb-page">
@@ -508,7 +526,16 @@
     </div>
     <button class="tb-btn" id="btnUndo" type="button">Undo</button>
     <button class="tb-btn" id="btnRedo" type="button">Redo</button>
+    <button class="tb-btn" id="btnMore" type="button">More</button>
     <button class="tb-btn export" id="btnExportPdf" type="button">PDF</button>
+  </div>
+  <div class="draw-strip" id="drawStrip" hidden>
+    <span id="drawColors" class="draw-colors">
+      <button class="draw-dot red active" data-color="#dc2626" type="button" title="Red"></button>
+      <button class="draw-dot green" data-color="#16a34a" type="button" title="Green"></button>
+      <button class="draw-dot yellow" data-color="#eab308" type="button" title="Yellow"></button>
+      <button class="draw-dot black" data-color="#0f172a" type="button" title="Black"></button>
+    </span>
   </div>
 
   <div class="edit-bar" id="editBar">
@@ -520,13 +547,7 @@
     <button class="tb-btn" id="btnInsert" type="button">Insert</button>
     <button class="tb-btn" id="btnRenumber" type="button">Renumber</button>
     <button class="tb-btn" id="btnToggleZone" type="button">Zone</button>
-    <button class="tb-btn" id="btnResetPlan" type="button">Reset</button>
-    <span id="drawColors" class="draw-colors" hidden>
-      <button class="draw-dot red active" data-color="#dc2626" type="button" title="Red"></button>
-      <button class="draw-dot green" data-color="#16a34a" type="button" title="Green"></button>
-      <button class="draw-dot yellow" data-color="#eab308" type="button" title="Yellow"></button>
-      <button class="draw-dot black" data-color="#0f172a" type="button" title="Black"></button>
-    </span>
+    <button class="tb-btn" id="btnResetPlan" type="button">Revert</button>
     <label id="editFieldWrap" style="display:none"><input id="editField" class="eb-text" type="text"></label>
   </div>
 
@@ -1203,6 +1224,8 @@
   var toastEl = document.getElementById('toast');
   var pdfFileInput = document.getElementById('pdfFileInput');
   var swapImgInput = document.getElementById('swapImgInput');
+  var homeFilter = 'all';
+  var homeSheetMode = '';
 
   var ANCHOR_TYPES = { anchor_fall: 1, anchor_rope: 1, anchor_divert: 1, anchor_tagged: 1 };
 
@@ -1401,8 +1424,6 @@
     if (nextNumBadge) nextNumBadge.textContent = String(next);
     var label = document.getElementById('anchorCountLabel');
     if (label) label.textContent = 'Next #' + next;
-    var bar = document.getElementById('editBar');
-    if (bar) bar.classList.add('show');
     var input = document.getElementById('nextNumInput');
     if (input && document.activeElement !== input) input.value = String(next);
     updateLegendCounts();
@@ -1501,38 +1522,28 @@
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
     certListEl.innerHTML = '';
-    certs.forEach(function(c) {
-      var totalMarks = (c.pages || []).reduce(function(s, p) { return s + (p.items ? p.items.length : 0); }, 0);
-      var lastPage = c.pages && c.pages.length ? c.pages[c.pages.length - 1] : null;
-      var thumbSrc = lastPage ? lastPage.src : '';
+    var shown = certs.filter(function(c) {
+      if (homeFilter === 'recert') return !isPlanDoc(c);
+      if (homeFilter === 'plan') return isPlanDoc(c);
+      if (homeFilter === 'redo') return true;
+      return true;
+    });
+    shown.forEach(function(c) {
       var card = document.createElement('div');
       card.className = 'cert-card';
       card.dataset.certId = c.id;
-      var badgeHtml = '';
-      var delHtml = !c.seed ? '<button class="cert-del" type="button" title="Delete cert">🗑</button>' : '';
+      var delHtml = !c.seed ? '<button class="cert-del" type="button" title="Delete">🗑</button>' : '';
       card.innerHTML =
-        '<div class="cert-thumb">' + (thumbSrc ? '<img src="' + thumbSrc + '" alt="">' : '') + '</div>' +
         '<div class="cert-info">' +
-          '<div class="cert-name">' + escapeHtml(c.name || 'New') + badgeHtml + '</div>' +
-          '<div class="cert-meta">' + escapeHtml(((c.pages || []).length) + ' pages') + '</div>' +
+          '<div class="cert-name">' + escapeHtml(c.name || 'New') + '</div>' +
         '</div>' +
         '<div class="cert-card-actions">' +
-          '<button class="btn-amend" type="button" title="Amend this cert page by page">Amend</button>' +
-          '<button class="btn-redo" type="button" title="Redo this cert keeping all pages and plan">Redo</button>' +
-          '<button class="btn-rename" type="button" title="Rename">Rename</button>' +
+          '<button class="btn-rename" type="button" title="Rename">✎</button>' +
           delHtml +
         '</div>';
       card.addEventListener('click', function(e) {
         if (e.target.closest('.cert-card-actions')) return;
         openCert(c.id);
-      });
-      card.querySelector('.btn-amend').addEventListener('click', function(e) {
-        e.stopPropagation();
-        openCert(c.id);
-      });
-      card.querySelector('.btn-redo').addEventListener('click', function(e) {
-        e.stopPropagation();
-        redoCert(c.id);
       });
       card.querySelector('.btn-rename').addEventListener('click', function(e) {
         e.stopPropagation();
@@ -1586,8 +1597,9 @@
     redoStack = [];
     nextNumOverride = (typeof currentCert.nextNumOverride === 'number') ? currentCert.nextNumOverride : null;
     selected = null;
-    activePageIdx = Math.max(0, (currentCert.pages || []).length - 1);
+    activePageIdx = 0;
     setTool('pick');
+    setMoreOpen(false);
     edTitle.textContent = currentCert.name || 'New';
     lastSavedAt = currentCert.updatedAt || 0;
     localDirty = false;
@@ -1610,6 +1622,9 @@
     currentCert = null;
     editorView.style.display = 'none';
     libraryView.style.display = 'flex';
+    homeFilter = 'all';
+    var sheet = document.getElementById('homeSheet');
+    if (sheet) { sheet.classList.remove('show'); sheet.innerHTML = ''; }
     await renderLibrary();
   }
 
@@ -1621,8 +1636,18 @@
     document.querySelectorAll('.mark-overlay').forEach(function(el) {
       el.style.pointerEvents = tool === 'pick' ? 'auto' : 'none';
     });
-    var colors = document.getElementById('drawColors');
-    if (colors) colors.hidden = tool !== 'draw';
+    var strip = document.getElementById('drawStrip');
+    if (strip) {
+      strip.hidden = tool !== 'draw';
+      strip.classList.toggle('show', tool === 'draw');
+    }
+  }
+
+  function setMoreOpen(open) {
+    var bar = document.getElementById('editBar');
+    var btn = document.getElementById('btnMore');
+    if (bar) bar.classList.toggle('show', !!open);
+    if (btn) btn.classList.toggle('active', !!open);
   }
 
   document.querySelectorAll('#sidebar .tool-btn[data-tool]').forEach(function(btn) {
@@ -1791,7 +1816,7 @@
     minY = clamp(minY - pad, 0, 100);
     maxX = clamp(maxX + pad, 0, 100);
     maxY = clamp(maxY + pad, 0, 100);
-    return { x: minX, y: minY, w: Math.max(1.5, maxX - minX), h: Math.max(1.5, maxY - minY) };
+    return { x: minX, y: minY, w: Math.max(0.4, maxX - minX), h: Math.max(0.4, maxY - minY) };
   }
 
   function strokeSVG(item, box) {
@@ -1802,7 +1827,43 @@
       var y = ((p[1] - box.y) / box.h) * 100;
       return (i ? 'L' : 'M') + fmt(x) + ' ' + fmt(y);
     }).join(' ');
-    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"><path d="' + d + '" fill="none" stroke="' + (item.color || '#dc2626') + '" stroke-width="' + fmt((item.sw || 0.45) * 8) + '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var sw = fmt((item.sw || 0.45) * (item.scale || 1) * 8);
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"><path class="stroke-hit" d="' + d + '" fill="none" stroke="transparent" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + (item.color || '#dc2626') + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function scaleStrokePoints(item, nextScale) {
+    var prev = item.scale || 1;
+    nextScale = clamp(nextScale, 0.25, 3);
+    var pts = item.points || [];
+    if (pts.length && prev) {
+      var minX = 100, minY = 100, maxX = 0, maxY = 0;
+      pts.forEach(function(p) {
+        if (p[0] < minX) minX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] > maxY) maxY = p[1];
+      });
+      var cx = (minX + maxX) / 2;
+      var cy = (minY + maxY) / 2;
+      var factor = nextScale / prev;
+      item.points = pts.map(function(p) {
+        return [clamp(cx + (p[0] - cx) * factor, 0.5, 99.5), clamp(cy + (p[1] - cy) * factor, 0.5, 99.5)];
+      });
+    }
+    item.scale = nextScale;
+  }
+
+  function shrinkScale(item, next) {
+    if (item.type === 'stroke') {
+      scaleStrokePoints(item, next);
+      return;
+    }
+    var minSc = 0.25;
+    if (item.type === 'overlay' || item.type === 'image' || item.type === 'sym_img') {
+      var base = Math.min(item.w || 20, item.h || 16);
+      if (base > 0) minSc = Math.max(0.25, 1 / base);
+    }
+    item.scale = clamp(next, minSc, 3);
   }
 
   function startStroke(pageIdx, layer, e, x, y) {
@@ -2060,6 +2121,7 @@
         el.style.height = box.h + '%';
         el.style.transform = 'none';
         el.innerHTML = strokeSVG(item, box);
+        appendResizeHandle(el, layer, pageIdx, item);
         wireMarkPointer(el, layer, pageIdx, item);
         layer.appendChild(el);
         return;
@@ -2070,11 +2132,6 @@
         el.style.top = item.y + '%';
         el.style.width = (item.w || 18) + '%';
         el.style.height = (item.h || 4) + '%';
-        var handle = document.createElement('div');
-        handle.className = 'wo-resize';
-        handle.textContent = '↘';
-        wireWhiteoutResize(handle, el, layer, pageIdx, item);
-        el.appendChild(handle);
       } else {
         el.style.left = item.x + '%';
         el.style.top = item.y + '%';
@@ -2116,8 +2173,8 @@
           vis.innerHTML = calloutArrowSVG(item);
           vis.appendChild(pill);
         } else if (ANCHOR_TYPES[item.type]) {
-          var sz = Math.round(18 * sc);
-          var fs = Math.max(8, Math.round(9.5 * sc));
+          var sz = Math.max(4, Math.round(18 * sc));
+          var fs = Math.max(3, Math.round(9.5 * sc));
           var cls = item.type.replace('anchor_', '');
           vis.className += ' sym-anchor ' + cls;
           vis.style.width = sz + 'px';
@@ -2128,7 +2185,7 @@
           vis.innerHTML = '<img src="' + item.src + '" alt="" draggable="false" style="display:block;pointer-events:none;width:calc(' + fmt((item.w || (item.type === 'image' ? 22 : 2)) * sc) + ' * 1cqw);height:calc(' + fmt((item.h || (item.type === 'image' ? 16 : 2)) * sc) + ' * 1cqw)">';
         } else if (item.type === 'text') {
           vis.className += ' sym-text';
-          vis.style.fontSize = Math.max(9, Math.round(12 * sc)) + 'px';
+          vis.style.fontSize = Math.max(4, Math.round(12 * sc)) + 'px';
           vis.textContent = item.text || '';
         } else {
           vis.innerHTML = buildSymbolSVG(item.type, sc);
@@ -2136,6 +2193,7 @@
         el.appendChild(vis);
       }
 
+      appendResizeHandle(el, layer, pageIdx, item);
       wireMarkPointer(el, layer, pageIdx, item);
       layer.appendChild(el);
     });
@@ -2149,7 +2207,7 @@
     var undoPushed = false;
 
     el.addEventListener('pointerdown', function(e) {
-      if (e.target.closest('.wo-resize')) return;
+      if (e.target.closest('.mk-resize')) return;
       if (item.type === 'whiteout' && (activeTool === 'text' || ANCHOR_TYPES[activeTool])) return;
       if (item.type === 'overlay' && activeTool !== 'pick') return;
       e.stopPropagation();
@@ -2200,6 +2258,7 @@
         el.style.width = box.w + '%';
         el.style.height = box.h + '%';
         el.innerHTML = strokeSVG(item, box);
+        appendResizeHandle(el, layer, pageIdx, item);
       } else {
         item.x = clamp(origX + dxPct, 1, 99);
         item.y = clamp(origY + dyPct, 1, 99);
@@ -2228,9 +2287,20 @@
     }
   }
 
-  function wireWhiteoutResize(handle, el, layer, pageIdx, item) {
+  function appendResizeHandle(el, layer, pageIdx, item) {
+    if (item.locked) return;
+    var handle = document.createElement('div');
+    handle.className = 'mk-resize';
+    handle.textContent = '↘';
+    wireMarkResize(handle, el, layer, pageIdx, item);
+    el.appendChild(handle);
+  }
+
+  function wireMarkResize(handle, el, layer, pageIdx, item) {
     var resizing = false;
-    var startX = 0, startY = 0, origW = 18, origH = 4;
+    var startX = 0, startY = 0;
+    var origW = 18, origH = 4, origScale = 1;
+    var origPts = null;
 
     handle.addEventListener('pointerdown', function(e) {
       e.stopPropagation();
@@ -2241,6 +2311,9 @@
       startY = e.clientY;
       origW = item.w || 18;
       origH = item.h || 4;
+      origScale = item.scale || 1;
+      origPts = item.type === 'stroke' ? (item.points || []).map(function(p) { return [p[0], p[1]]; }) : null;
+      selected = { pageIdx: pageIdx, itemId: item.id };
       try { handle.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
@@ -2249,10 +2322,34 @@
       e.preventDefault();
       var rect = layer.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      item.w = clamp(origW + ((e.clientX - startX) / rect.width) * 100, 3, 100 - item.x);
-      item.h = clamp(origH + ((e.clientY - startY) / rect.height) * 100, 1.5, 100 - item.y);
-      el.style.width = item.w + '%';
-      el.style.height = item.h + '%';
+      if (item.type === 'whiteout') {
+        item.w = clamp(origW + ((e.clientX - startX) / rect.width) * 100, 1, 100 - item.x);
+        item.h = clamp(origH + ((e.clientY - startY) / rect.height) * 100, 1, 100 - item.y);
+        el.style.width = item.w + '%';
+        el.style.height = item.h + '%';
+      } else {
+        var delta = ((e.clientX - startX) + (e.clientY - startY)) / 2;
+        var next = origScale * (1 + delta / 70);
+        if (item.type === 'stroke' && origPts) {
+          item.points = origPts.map(function(p) { return [p[0], p[1]]; });
+          item.scale = origScale;
+          shrinkScale(item, next);
+          var box = strokeBox(item);
+          el.style.left = box.x + '%';
+          el.style.top = box.y + '%';
+          el.style.width = box.w + '%';
+          el.style.height = box.h + '%';
+          el.innerHTML = strokeSVG(item, box);
+          el.appendChild(handle);
+        } else {
+          shrinkScale(item, next);
+          var vis = el.querySelector('.mark-visual');
+          if (vis) {
+            var rot = item.rot || 0;
+            vis.style.transform = (rot ? ('rotate(' + rot + 'deg) ') : '') + 'scale(' + ((item.scale || 1) / origScale) + ')';
+          }
+        }
+      }
       positionPill();
     });
 
@@ -2260,6 +2357,9 @@
       if (!resizing) return;
       resizing = false;
       try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+      renderPageItems(pageIdx);
+      highlightSelected();
+      positionPill();
       scheduleSave();
     }
     handle.addEventListener('pointerup', endResize);
@@ -2307,9 +2407,15 @@
     var pillW = actionPill.offsetWidth || 180;
     var pillH = actionPill.offsetHeight || 38;
     var left = rect.left + rect.width / 2 - pillW / 2;
-    left = clamp(left, 64, window.innerWidth - pillW - 8);
-    var top = rect.top - pillH - 10;
-    if (top < 54) top = rect.bottom + 10;
+    left = clamp(left, 56, window.innerWidth - pillW - 8);
+    var top;
+    if (window.innerWidth <= 480) {
+      top = window.innerHeight - pillH - 12;
+    } else {
+      top = rect.top - pillH - 10;
+      if (top < 54) top = rect.bottom + 10;
+      if (top + pillH > window.innerHeight - 8) top = Math.max(54, rect.top - pillH - 10);
+    }
     actionPill.style.left = left + 'px';
     actionPill.style.top = top + 'px';
   }
@@ -2323,10 +2429,10 @@
     if (!item) return;
     pushUndo();
     if (item.type === 'whiteout') {
-      item.w = clamp((item.w || 18) * 0.85, 3, 95);
-      item.h = clamp((item.h || 4) * 0.85, 1.5, 95);
+      item.w = clamp((item.w || 18) * 0.85, 1, 95);
+      item.h = clamp((item.h || 4) * 0.85, 1, 95);
     } else {
-      item.scale = clamp((item.scale || 1) - 0.15, 0.55, 3.0);
+      shrinkScale(item, (item.scale || 1) - 0.15);
     }
     renderPageItems(selected.pageIdx);
     positionPill();
@@ -2338,10 +2444,10 @@
     if (!item) return;
     pushUndo();
     if (item.type === 'whiteout') {
-      item.w = clamp((item.w || 18) * 1.18, 3, 100 - item.x);
-      item.h = clamp((item.h || 4) * 1.18, 1.5, 100 - item.y);
+      item.w = clamp((item.w || 18) * 1.18, 1, 100 - item.x);
+      item.h = clamp((item.h || 4) * 1.18, 1, 100 - item.y);
     } else {
-      item.scale = clamp((item.scale || 1) + 0.15, 0.55, 3.0);
+      shrinkScale(item, (item.scale || 1) + 0.15);
     }
     renderPageItems(selected.pageIdx);
     positionPill();
@@ -2861,8 +2967,147 @@
     updateHistoryButtons();
   }
 
-  document.getElementById('btnNewBlank').addEventListener('click', function() { startNewDoc(); });
-  document.getElementById('btnNewDoc').addEventListener('click', function() { startNewDoc(); });
+  function isPlanDoc(c) {
+    var pages = (c && c.pages) || [];
+    if (!pages.length) return false;
+    if (pages.length === 1 && isPlanPage(pages[0])) return true;
+    return pages.every(function(pg) { return isPlanPage(pg); });
+  }
+
+  function certPages(kind) {
+    var pages = [
+      { id: 'p1', label: 'Compliance Certificate (p.1)', src: 'plan-assets/sc-blank-1.svg', items: [] },
+      { id: 'p2', label: 'Compliance Certificate (p.2)', src: 'plan-assets/sc-blank-2.svg', items: [] },
+      { id: 'p3', label: MANUAL_PAGES[0].label, src: MANUAL_PAGES[0].src, items: [] },
+      { id: 'p4', label: MANUAL_PAGES[1].label, src: MANUAL_PAGES[1].src, items: [] },
+      { id: 'p5', label: MANUAL_PAGES[2].label, src: MANUAL_PAGES[2].src, items: [] }
+    ];
+    if (kind === 'full') pages.push(blankPlanPage());
+    return pages;
+  }
+
+  async function openFreshPages(name, pages) {
+    if (currentCert) await flushSave();
+    var cert = {
+      id: 'cert_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      name: name || '',
+      subtitle: pages.length + (pages.length === 1 ? ' page' : ' pages'),
+      seed: false,
+      updatedAt: Date.now(),
+      nextNumOverride: null,
+      pages: pages
+    };
+    await dbPut(cert);
+    notifyPeers({ type: 'saved', id: cert.id, updatedAt: cert.updatedAt });
+    await openCert(cert.id);
+  }
+
+  async function pagesFromPdfBuffer(buf, skipCover) {
+    if (!window.pdfjsLib) throw new Error('PDF engine still loading');
+    var pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    var pages = [];
+    var start = skipCover && pdf.numPages > 1 ? 2 : 1;
+    for (var n = start; n <= pdf.numPages; n++) {
+      var pg = await pdf.getPage(n);
+      var viewport = pg.getViewport({ scale: 1.8 });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await pg.render({ canvasContext: ctx, viewport: viewport }).promise;
+      pages.push({ id: 'p' + pages.length, label: 'Page ' + (pages.length + 1), src: canvas.toDataURL('image/jpeg', 0.85), items: [] });
+    }
+    return pages;
+  }
+
+  async function loadScTemplates() {
+    try {
+      var res = await fetch('plan-assets/sc-templates/manifest.json', { cache: 'no-store' });
+      if (!res.ok) return [];
+      var raw = await res.json();
+      var list = Array.isArray(raw) ? raw : (raw.templates || raw.items || []);
+      return list.filter(function(t) { return t && (t.file || t.pdf || t.src); });
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function showHomeSheet(mode, buttons) {
+    homeSheetMode = mode;
+    var sheet = document.getElementById('homeSheet');
+    sheet.innerHTML = '';
+    buttons.forEach(function(b) {
+      var btn = document.createElement('button');
+      btn.className = 'home-pick';
+      btn.type = 'button';
+      btn.textContent = b.label;
+      btn.addEventListener('click', b.onClick);
+      sheet.appendChild(btn);
+    });
+    sheet.classList.add('show');
+  }
+
+  async function showNewCertSheet() {
+    homeFilter = 'all';
+    var buttons = [
+      { label: 'Height Safety Cert', onClick: function() { openFreshPages('Height Safety Cert', certPages('full')); } },
+      { label: 'Certificate Only', onClick: function() { openFreshPages('Certificate Only', certPages('cert')); } },
+      { label: 'Anchor Plan', onClick: function() { openFreshPages('Anchor Plan', [blankPlanPage()]); } }
+    ];
+    var templates = await loadScTemplates();
+    templates.forEach(function(t) {
+      buttons.push({
+        label: t.name || t.title || 'Template',
+        onClick: async function() {
+          try {
+            showToast('Loading template...', true);
+            var file = t.file || t.pdf || t.src;
+            var url = file.indexOf('/') >= 0 ? file : ('plan-assets/sc-templates/' + file);
+            var res = await fetch(url);
+            if (!res.ok) throw new Error('Template missing');
+            var buf = await res.arrayBuffer();
+            var skip = !!(t.skipCover || t.skip_cover || homeSheetMode === 'certonly');
+            var pages = await pagesFromPdfBuffer(buf, skip || /certificate only/i.test(t.name || ''));
+            hideToast();
+            await openFreshPages(t.name || 'Template', pages);
+          } catch (err) {
+            hideToast();
+            showToast('Template failed');
+          }
+        }
+      });
+    });
+    showHomeSheet('new', buttons);
+    await renderLibrary();
+  }
+
+  document.getElementById('btnHomeNew').addEventListener('click', function() { showNewCertSheet(); });
+  document.getElementById('btnHomeRecert').addEventListener('click', async function() {
+    homeFilter = 'recert';
+    document.getElementById('homeSheet').classList.remove('show');
+    document.getElementById('homeSheet').innerHTML = '';
+    await renderLibrary();
+  });
+  document.getElementById('btnHomeRedo').addEventListener('click', async function() {
+    homeFilter = 'redo';
+    showHomeSheet('redo', [
+      { label: 'Load PDF', onClick: function() { pdfFileInput.value = ''; pdfFileInput.click(); } }
+    ]);
+    await renderLibrary();
+  });
+  document.getElementById('btnHomePlan').addEventListener('click', async function() {
+    homeFilter = 'plan';
+    showHomeSheet('plan', [
+      { label: 'Blank Plan', onClick: function() { openFreshPages('Anchor Plan', [blankPlanPage()]); } }
+    ]);
+    await renderLibrary();
+  });
+  document.getElementById('btnMore').addEventListener('click', function() {
+    var bar = document.getElementById('editBar');
+    setMoreOpen(!(bar && bar.classList.contains('show')));
+  });
 
   function downloadJson(filename, data) {
     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
@@ -2905,11 +3150,6 @@
     } catch (err) {
       console.error('Import failed:', err);
     }
-  });
-
-  document.getElementById('btnUploadPdf').addEventListener('click', function() {
-    pdfFileInput.value = '';
-    pdfFileInput.click();
   });
 
   pdfFileInput.addEventListener('change', async function(e) {
@@ -3062,7 +3302,7 @@
           if (sItem.type !== 'stroke' || sItem.hidden || !(sItem.points || []).length) continue;
           ctx.save();
           ctx.strokeStyle = sItem.color || '#dc2626';
-          ctx.lineWidth = Math.max(2, (sItem.sw || 0.38) * cw / 100);
+          ctx.lineWidth = Math.max(0.8, (sItem.sw || 0.38) * (sItem.scale || 1) * cw / 100);
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           ctx.beginPath();
