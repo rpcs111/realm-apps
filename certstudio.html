@@ -52,12 +52,15 @@
   .home-sheet {
     display: none; flex-direction: column; gap: 6px;
     max-width: 692px; width: calc(100% - 28px); margin: 0 auto 8px;
+    max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   .home-sheet.show { display: flex; }
   .home-pick {
     min-height: 44px; border-radius: 10px; background: #1e293b; border: 1px solid #475569;
-    color: #fff; font-size: 15px; font-weight: 700; text-align: left; padding: 0 12px;
+    color: #fff; font-size: 14px; font-weight: 700; text-align: left; padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
+  .home-pick .pg { color: #94a3b8; font-size: 12px; font-weight: 700; flex-shrink: 0; }
   .home-pick:active { background: #334155; }
   .lib-foot {
     flex-shrink: 0; display: flex; justify-content: center; gap: 14px;
@@ -3022,13 +3025,37 @@
     return pages;
   }
 
+  function templatePath(t) {
+    return (t && (t.file || t.url || t.pdf || t.src)) || '';
+  }
+
+  function b64ToBytes(txt) {
+    var clean = String(txt || '').trim().replace(/^data:application\/pdf;base64,/i, '').replace(/\s+/g, '');
+    var bin = atob(clean);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function loadTemplatePdfBytes(t) {
+    var file = templatePath(t);
+    if (!file) throw new Error('Template missing');
+    var url = file.indexOf('/') >= 0 ? file : ('plan-assets/sc-templates/' + file);
+    var res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Template missing');
+    if (/\.b64($|\?)/i.test(file) || /\.b64$/i.test(url)) {
+      return b64ToBytes(await res.text());
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async function loadScTemplates() {
     try {
       var res = await fetch('plan-assets/sc-templates/manifest.json', { cache: 'no-store' });
       if (!res.ok) return [];
       var raw = await res.json();
-      var list = Array.isArray(raw) ? raw : (raw.templates || raw.items || []);
-      return list.filter(function(t) { return t && (t.file || t.pdf || t.src); });
+      var list = Array.isArray(raw) ? raw : (raw.templates || []);
+      return list.filter(function(t) { return t && templatePath(t); });
     } catch (err) {
       return [];
     }
@@ -3042,7 +3069,15 @@
       var btn = document.createElement('button');
       btn.className = 'home-pick';
       btn.type = 'button';
-      btn.textContent = b.label;
+      var title = document.createElement('span');
+      title.textContent = b.label;
+      btn.appendChild(title);
+      if (b.meta) {
+        var meta = document.createElement('span');
+        meta.className = 'pg';
+        meta.textContent = b.meta;
+        btn.appendChild(meta);
+      }
       btn.addEventListener('click', b.onClick);
       sheet.appendChild(btn);
     });
@@ -3052,27 +3087,27 @@
   async function showNewCertSheet() {
     homeFilter = 'all';
     var buttons = [
-      { label: 'Height Safety Cert', onClick: function() { openFreshPages('Height Safety Cert', certPages('full')); } },
-      { label: 'Certificate Only', onClick: function() { openFreshPages('Certificate Only', certPages('cert')); } },
-      { label: 'Anchor Plan', onClick: function() { openFreshPages('Anchor Plan', [blankPlanPage()]); } }
+      { label: 'Height Safety Cert', meta: '6 pages', onClick: function() { openFreshPages('Height Safety Cert', certPages('full')); } },
+      { label: 'Certificate Only', meta: '5 pages', onClick: function() { openFreshPages('Certificate Only', certPages('cert')); } },
+      { label: 'Anchor Plan', meta: '1 page', onClick: function() { openFreshPages('Anchor Plan', [blankPlanPage()]); } }
     ];
     var templates = await loadScTemplates();
     templates.forEach(function(t) {
+      var title = t.title || t.name || 'Template';
+      var count = Number(t.pages) || 0;
+      var shown = t.skipCover && count > 1 ? count - 1 : count;
       buttons.push({
-        label: t.name || t.title || 'Template',
+        label: title,
+        meta: shown ? (shown + (shown === 1 ? ' page' : ' pages')) : '',
         onClick: async function() {
           try {
             showToast('Loading template...', true);
-            var file = t.file || t.pdf || t.src;
-            var url = file.indexOf('/') >= 0 ? file : ('plan-assets/sc-templates/' + file);
-            var res = await fetch(url);
-            if (!res.ok) throw new Error('Template missing');
-            var buf = await res.arrayBuffer();
-            var skip = !!(t.skipCover || t.skip_cover || homeSheetMode === 'certonly');
-            var pages = await pagesFromPdfBuffer(buf, skip || /certificate only/i.test(t.name || ''));
+            var bytes = await loadTemplatePdfBytes(t);
+            var pages = await pagesFromPdfBuffer(bytes, !!t.skipCover);
             hideToast();
-            await openFreshPages(t.name || 'Template', pages);
+            await openFreshPages(title, pages);
           } catch (err) {
+            console.error('Template load failed:', err);
             hideToast();
             showToast('Template failed');
           }
