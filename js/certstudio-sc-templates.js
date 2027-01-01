@@ -7,7 +7,7 @@
   var STORE = 'certs';
   var MANIFEST_URL = 'plan-assets/sc-templates/manifest.json';
   var TICK_KEY = 'certstudio_sc_template_ticks';
-  var REV = 2;
+  var REV = 3;
 
   var OTHER_TEMPLATES = [
     'Inspection Report',
@@ -132,14 +132,24 @@
         await dbPut(seed);
         continue;
       }
-      if (ex.userEdited) {
-        if ((ex.rev || 0) < REV) {
-          ex.rev = REV;
-          await dbPut(ex);
-        }
-        continue;
-      }
       if ((ex.rev || 0) < REV || !(ex.pages && ex.pages.length)) {
+        if (ex.userEdited) {
+          seed.userEdited = true;
+          seed.updatedAt = ex.updatedAt || seed.updatedAt;
+          var oldById = {};
+          (ex.pages || []).forEach(function (pg) {
+            (pg.items || []).forEach(function (it) { oldById[it.id] = it; });
+          });
+          seed.pages.forEach(function (pg) {
+            (pg.items || []).forEach(function (it) {
+              var prev = oldById[it.id];
+              if (!prev) return;
+              it.text = prev.text || '';
+              it.checked = !!prev.checked;
+              it.src = prev.src || '';
+            });
+          });
+        }
         await dbPut(seed);
       }
     }
