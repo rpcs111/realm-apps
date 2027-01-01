@@ -19,7 +19,7 @@
     --green: #16a34a;
     --danger: #dc2626;
     --sidebar-w: 58px;
-    --topbar-h: 46px;
+    --topbar-h: 52px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -114,7 +114,7 @@
     display: flex; align-items: center; gap: 6px; flex-shrink: 0;
   }
   .btn-redo {
-    height: 32px; padding: 0 11px; border-radius: 8px;
+    height: 44px; min-width: 44px; padding: 0 11px; border-radius: 8px;
     background: rgba(37,99,235,0.2); border: 1px solid rgba(59,130,246,0.5);
     color: #93c5fd; font-size: 12px; font-weight: 700;
     display: inline-flex; align-items: center; gap: 4px;
@@ -138,7 +138,7 @@
     flex-shrink: 0; z-index: 30;
   }
   .tb-btn {
-    height: 32px; padding: 0 10px; border-radius: 7px;
+    height: 44px; min-width: 44px; padding: 0 10px; border-radius: 7px;
     background: var(--bg-hover); color: #fff; font-size: 13px; font-weight: 600;
     display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
   }
@@ -171,7 +171,7 @@
   .sidebar::-webkit-scrollbar { width: 3px; }
   .sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
   .tool-btn {
-    width: 48px; min-height: 42px; border-radius: 8px;
+    width: 48px; min-height: 44px; border-radius: 8px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 2px; color: #cbd5e1; font-size: 8.5px; font-weight: 600;
     transition: background 0.1s, color 0.1s; flex-shrink: 0;
@@ -360,6 +360,73 @@
     background: var(--bg-hover); color: #fff;
   }
   .modal-btn.ok { background: var(--accent); }
+
+  /* SafetyCulture template fields: tap the answer spot and type. */
+  .sc-field-wrap {
+    position: absolute;
+    z-index: 6;
+    transform: none;
+    overflow: visible;
+    touch-action: manipulation;
+    background: transparent;
+  }
+  .sc-field-visual {
+    position: absolute;
+    overflow: hidden;
+  }
+  .sc-template-open #btnSideDel,
+  .sc-template-open #pillDelete,
+  .sc-template-open .cert-del { display: none !important; }
+  .sc-template-open .pages-scroll {
+    overflow-x: auto;
+    align-items: flex-start;
+  }
+  .sc-template-open .page-wrap { max-width: none; }
+  .sc-field-input {
+    display: block; width: 100%; height: 100%;
+    border: none; outline: none; resize: none;
+    background: transparent; color: transparent;
+    font: 600 15px/1.25 "Liberation Sans", Arial, sans-serif;
+    padding: 8px 8px 4px; margin: 0;
+    -webkit-user-select: text; user-select: text;
+  }
+  .sc-field-wrap.editing .sc-field-visual .sc-field-input,
+  .sc-field-wrap.filled .sc-field-visual .sc-field-input {
+    background: rgba(255,255,255,0.94);
+    color: #111827;
+  }
+  .sc-ph-cover {
+    display: none; position: absolute; background: #fff; pointer-events: none; z-index: 1;
+  }
+  .sc-field-wrap.editing .sc-ph-cover,
+  .sc-field-wrap.filled .sc-ph-cover { display: block; }
+  .sc-check-hit, .sc-media-hit {
+    display: flex; align-items: flex-start; justify-content: flex-start;
+    width: 100%; height: 100%;
+    background: transparent; border: none; padding: 0;
+  }
+  .sc-check-tick {
+    display: flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; margin-top: 2px;
+    color: #0f172a; font-size: 18px; font-weight: 800; line-height: 1;
+  }
+  .sc-media-hit img {
+    display: block; width: 100%; height: 100%; object-fit: contain;
+    background: #fff;
+  }
+  .sc-check-row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 48px; padding: 8px 12px;
+    background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 15px; font-weight: 600;
+  }
+  .sc-check-row input {
+    width: 44px; height: 44px; flex-shrink: 0;
+  }
+  #scTemplateChecklist {
+    display: flex; flex-direction: column; gap: 8px;
+    max-width: 688px; margin: 0 auto 18px;
+  }
 </style>
 </head>
 <body>
@@ -380,9 +447,14 @@
     <button id="btnNewBlank" class="btn-secondary" type="button">+ New Blank Cert</button>
     <input id="pdfFileInput" type="file" accept="application/pdf,.pdf,image/*" style="display:none">
     <input id="swapImgInput" type="file" accept="image/*" style="display:none">
+    <input id="scMediaInput" type="file" accept="image/*" style="display:none">
   </div>
 
   <div class="lib-scroll">
+    <div class="lib-section-label">Templates</div>
+    <div id="scTemplateList" class="cert-list"></div>
+    <div class="lib-section-label">Other templates — tick the ones to add next</div>
+    <div id="scTemplateChecklist"></div>
     <div class="lib-section-label">My Library</div>
     <div id="certList" class="cert-list"></div>
   </div>
@@ -489,8 +561,9 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/pdf-lib/pdf-lib.min.js"></script>
+<script src="js/certstudio-sc-templates.js"></script>
 
 <script>
 (function() {
@@ -498,7 +571,7 @@
 
   if (window.pdfjsLib) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      'vendor/pdfjs/pdf.worker.min.js';
   }
 
   var MANUAL_PAGES = [
@@ -1120,6 +1193,20 @@
     });
   }
 
+  function pickScMedia(done) {
+    var input = document.getElementById('scMediaInput');
+    if (!input) return;
+    input.value = '';
+    input.onchange = async function() {
+      var file = input.files && input.files[0];
+      input.onchange = null;
+      if (!file) return;
+      var dataUrl = await readFileAsDataUrl(file);
+      done(dataUrl);
+    };
+    input.click();
+  }
+
   async function renderLibrary() {
     certs = await dbGetAll();
     certs.sort(function(a, b) {
@@ -1130,31 +1217,61 @@
     });
     certListEl.innerHTML = '';
     certs.forEach(function(c) {
+      if (c.scTemplate) return;
       var totalMarks = (c.pages || []).reduce(function(s, p) { return s + (p.items ? p.items.length : 0); }, 0);
       var lastPage = c.pages && c.pages.length ? c.pages[c.pages.length - 1] : null;
       var thumbSrc = lastPage ? lastPage.src : '';
       var card = document.createElement('div');
       card.className = 'cert-card';
       card.dataset.certId = c.id;
-      var badgeHtml = totalMarks > 0
-        ? '<span class="cert-badge">' + totalMarks + ' edit' + (totalMarks === 1 ? '' : 's') + '</span>'
-        : '';
-      var delHtml = !c.seed ? '<button class="cert-del" type="button" title="Delete cert">🗑</button>' : '';
-      card.innerHTML =
-        '<div class="cert-thumb">' + (thumbSrc ? '<img src="' + thumbSrc + '" alt="">' : '') + '</div>' +
-        '<div class="cert-info">' +
-          '<div class="cert-name">' + escapeHtml(c.name) + badgeHtml + '</div>' +
-          '<div class="cert-meta">' + escapeHtml(c.subtitle || ((c.pages || []).length + ' pages')) + '</div>' +
-        '</div>' +
-        '<div class="cert-card-actions">' +
-          '<button class="btn-redo" type="button" title="Redo this cert keeping all pages and plan">Redo</button>' +
-          delHtml +
-        '</div>';
+      var thumb = document.createElement('div');
+      thumb.className = 'cert-thumb';
+      if (thumbSrc) {
+        var thumbImg = document.createElement('img');
+        thumbImg.src = thumbSrc;
+        thumbImg.alt = '';
+        thumb.appendChild(thumbImg);
+      }
+      var info = document.createElement('div');
+      info.className = 'cert-info';
+      var nameEl = document.createElement('div');
+      nameEl.className = 'cert-name';
+      nameEl.textContent = c.name || '';
+      if (totalMarks > 0) {
+        var badge = document.createElement('span');
+        badge.className = 'cert-badge';
+        badge.textContent = totalMarks + ' edit' + (totalMarks === 1 ? '' : 's');
+        nameEl.appendChild(badge);
+      }
+      var metaEl = document.createElement('div');
+      metaEl.className = 'cert-meta';
+      metaEl.textContent = c.subtitle || ((c.pages || []).length + ' pages');
+      info.appendChild(nameEl);
+      info.appendChild(metaEl);
+      var actions = document.createElement('div');
+      actions.className = 'cert-card-actions';
+      var redoBtn = document.createElement('button');
+      redoBtn.className = 'btn-redo';
+      redoBtn.type = 'button';
+      redoBtn.title = 'Redo this cert keeping all pages and plan';
+      redoBtn.textContent = 'Redo';
+      actions.appendChild(redoBtn);
+      if (!c.seed) {
+        var delBtnEl = document.createElement('button');
+        delBtnEl.className = 'cert-del';
+        delBtnEl.type = 'button';
+        delBtnEl.title = 'Delete cert';
+        delBtnEl.textContent = '🗑';
+        actions.appendChild(delBtnEl);
+      }
+      card.appendChild(thumb);
+      card.appendChild(info);
+      card.appendChild(actions);
       card.addEventListener('click', function(e) {
         if (e.target.closest('.cert-card-actions')) return;
         openCert(c.id);
       });
-      card.querySelector('.btn-redo').addEventListener('click', function(e) {
+      redoBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         redoCert(c.id);
       });
@@ -1169,6 +1286,40 @@
       }
       certListEl.appendChild(card);
     });
+    var scList = document.getElementById('scTemplateList');
+    if (scList) {
+      scList.innerHTML = '';
+      certs.filter(function(c) { return c.scTemplate; }).forEach(function(c) {
+        var card = document.createElement('div');
+        card.className = 'cert-card';
+        card.dataset.certId = c.id;
+        var lastPage = c.pages && c.pages.length ? c.pages[0] : null;
+        var thumbSrc = lastPage ? lastPage.src : '';
+        var thumb = document.createElement('div');
+        thumb.className = 'cert-thumb';
+        if (thumbSrc) {
+          var thumbImg = document.createElement('img');
+          thumbImg.src = thumbSrc;
+          thumbImg.alt = '';
+          thumb.appendChild(thumbImg);
+        }
+        var info = document.createElement('div');
+        info.className = 'cert-info';
+        var nameEl = document.createElement('div');
+        nameEl.className = 'cert-name';
+        nameEl.textContent = c.name || '';
+        var metaEl = document.createElement('div');
+        metaEl.className = 'cert-meta';
+        metaEl.textContent = c.subtitle || ((c.pages || []).length + ' pages');
+        info.appendChild(nameEl);
+        info.appendChild(metaEl);
+        card.appendChild(thumb);
+        card.appendChild(info);
+        card.addEventListener('click', function() { openCert(c.id); });
+        scList.appendChild(card);
+      });
+    }
+    if (window.CertStudioScTemplates) window.CertStudioScTemplates.renderChecklist();
   }
 
   async function openCert(id) {
@@ -1181,6 +1332,7 @@
     activePageIdx = Math.max(0, (currentCert.pages || []).length - 1);
     setTool('pick');
     edTitle.textContent = currentCert.name;
+    document.body.classList.toggle('sc-template-open', !!currentCert.scTemplate);
     libraryView.style.display = 'none';
     editorView.style.display = 'flex';
     hidePill();
@@ -1194,6 +1346,7 @@
     selected = null;
     await flushSave();
     currentCert = null;
+    document.body.classList.remove('sc-template-open');
     editorView.style.display = 'none';
     libraryView.style.display = 'flex';
     await renderLibrary();
@@ -1234,6 +1387,9 @@
       img.src = page.src;
       img.alt = page.label || ('Page ' + (pageIdx + 1));
       img.draggable = false;
+      img.addEventListener('load', function() {
+        if (window.CertStudioScTemplates) window.CertStudioScTemplates.layoutTapTargets(layer);
+      });
       stage.appendChild(img);
 
       var layer = document.createElement('div');
@@ -1429,9 +1585,23 @@
     (page.items || []).forEach(function(item) {
       var isSel = selected && selected.pageIdx === pageIdx && selected.itemId === item.id;
       var el = document.createElement('div');
-      el.className = 'mark' + (item.type === 'whiteout' ? ' mark-whiteout' : '') + (isSel ? ' selected' : '');
       el.dataset.itemId = item.id;
       el.dataset.pageIdx = String(pageIdx);
+
+      if (item.type === 'sc_field') {
+        if (window.CertStudioScTemplates) {
+          window.CertStudioScTemplates.renderScField(el, layer, pageIdx, item, {
+            pushUndo: pushUndo,
+            scheduleSave: scheduleSave,
+            renderPageItems: renderPageItems,
+            pickMedia: pickScMedia
+          });
+        }
+        layer.appendChild(el);
+        return;
+      }
+
+      el.className = 'mark' + (item.type === 'whiteout' ? ' mark-whiteout' : '') + (isSel ? ' selected' : '');
 
       var sc = item.scale || 1;
       var rot = item.rot || 0;
@@ -1488,7 +1658,15 @@
           vis.style.fontSize = fs + 'px';
           vis.textContent = String(item.num || 1);
         } else if (item.type === 'sym_img') {
-          vis.innerHTML = '<img src="' + item.src + '" alt="" draggable="false" style="display:block;pointer-events:none;width:calc(' + fmt((item.w || 2) * sc) + ' * 1cqw);height:calc(' + fmt((item.h || 2) * sc) + ' * 1cqw)">';
+          var simgEl = document.createElement('img');
+          simgEl.src = item.src || '';
+          simgEl.alt = '';
+          simgEl.draggable = false;
+          simgEl.style.display = 'block';
+          simgEl.style.pointerEvents = 'none';
+          simgEl.style.width = 'calc(' + fmt((item.w || 2) * sc) + ' * 1cqw)';
+          simgEl.style.height = 'calc(' + fmt((item.h || 2) * sc) + ' * 1cqw)';
+          vis.appendChild(simgEl);
         } else if (item.type === 'text') {
           vis.className += ' sym-text';
           vis.style.fontSize = Math.max(9, Math.round(12 * sc)) + 'px';
@@ -1502,6 +1680,7 @@
       wireMarkPointer(el, layer, pageIdx, item);
       layer.appendChild(el);
     });
+    if (window.CertStudioScTemplates) window.CertStudioScTemplates.layoutTapTargets(layer);
   }
 
   function wireMarkPointer(el, layer, pageIdx, item) {
@@ -1638,7 +1817,7 @@
 
   function positionPill() {
     var item = getSelectedItem();
-    if (!item) { hidePill(); return; }
+    if (!item || item.type === 'sc_field') { hidePill(); return; }
     var el = pagesScroll.querySelector(
       '.mark[data-page-idx="' + selected.pageIdx + '"][data-item-id="' + selected.itemId + '"]'
     );
@@ -1956,7 +2135,7 @@
 
         for (var mi = 0; mi < items.length; mi++) {
           var it = items[mi];
-          if (it.type === 'whiteout') continue;
+          if (it.type === 'whiteout' || it.type === 'sc_field') continue;
           var px = (it.x / 100) * cw;
           var py = (it.y / 100) * ch;
           var sc = it.scale || 1;
@@ -2072,6 +2251,14 @@
           ctx.restore();
         }
 
+        if (window.CertStudioScTemplates) {
+          for (var si = 0; si < items.length; si++) {
+            if (items[si].type === 'sc_field') {
+              await window.CertStudioScTemplates.drawScField(ctx, items[si], cw, ch);
+            }
+          }
+        }
+
         var jpegDataUrl = canvas.toDataURL('image/jpeg', 0.90);
         var jpegBytes = await fetch(jpegDataUrl).then(function(r) { return r.arrayBuffer(); });
         var embedded = await pdfDoc.embedJpg(jpegBytes);
@@ -2171,6 +2358,7 @@
   (async function init() {
     try {
       await ensureSeeded();
+      if (window.CertStudioScTemplates) await window.CertStudioScTemplates.ensure();
       await renderLibrary();
       await openFromDeepLink();
     } catch (err) {
