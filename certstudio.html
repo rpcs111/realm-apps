@@ -360,6 +360,66 @@
     background: var(--bg-hover); color: #fff;
   }
   .modal-btn.ok { background: var(--accent); }
+
+  /* SafetyCulture template fields: tap the answer spot and type. */
+  .sc-field-wrap {
+    position: absolute;
+    z-index: 6;
+    transform: none;
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .sc-field-wrap[data-kind="check"] {
+    min-width: 44px;
+    min-height: 36px;
+  }
+  .sc-field-input {
+    display: block; width: 100%; height: 100%;
+    border: none; outline: none; resize: none;
+    background: transparent; color: transparent;
+    font: 600 15px/1.25 "Liberation Sans", Arial, sans-serif;
+    padding: 8px 8px 4px; margin: 0;
+    -webkit-user-select: text; user-select: text;
+  }
+  .sc-field-wrap.editing .sc-field-input,
+  .sc-field-wrap.filled .sc-field-input {
+    background: rgba(255,255,255,0.94);
+    color: #111827;
+  }
+  .sc-field-wrap { overflow: visible; }
+  .sc-ph-cover {
+    display: none; position: absolute; background: #fff; pointer-events: none; z-index: 1;
+  }
+  .sc-field-wrap.editing .sc-ph-cover,
+  .sc-field-wrap.filled .sc-ph-cover { display: block; }
+  .sc-check-hit, .sc-media-hit {
+    display: flex; align-items: flex-start; justify-content: flex-start;
+    width: 100%; height: 100%; min-height: 44px;
+    background: transparent; border: none; padding: 0;
+  }
+  .sc-check-tick {
+    display: flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; margin-top: 2px;
+    color: #0f172a; font-size: 18px; font-weight: 800; line-height: 1;
+  }
+  .sc-media-hit img {
+    display: block; width: 100%; height: 100%; object-fit: contain;
+    background: #fff;
+  }
+  .sc-check-row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 48px; padding: 8px 12px;
+    background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 15px; font-weight: 600;
+  }
+  .sc-check-row input {
+    width: 22px; height: 22px; flex-shrink: 0;
+  }
+  #scTemplateChecklist {
+    display: flex; flex-direction: column; gap: 8px;
+    max-width: 688px; margin: 0 auto 18px;
+  }
 </style>
 </head>
 <body>
@@ -380,9 +440,14 @@
     <button id="btnNewBlank" class="btn-secondary" type="button">+ New Blank Cert</button>
     <input id="pdfFileInput" type="file" accept="application/pdf,.pdf,image/*" style="display:none">
     <input id="swapImgInput" type="file" accept="image/*" style="display:none">
+    <input id="scMediaInput" type="file" accept="image/*" style="display:none">
   </div>
 
   <div class="lib-scroll">
+    <div class="lib-section-label">Templates</div>
+    <div id="scTemplateList" class="cert-list"></div>
+    <div class="lib-section-label">Other templates — tick the ones to add next</div>
+    <div id="scTemplateChecklist"></div>
     <div class="lib-section-label">My Library</div>
     <div id="certList" class="cert-list"></div>
   </div>
@@ -491,6 +556,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="js/certstudio-sc-templates.js"></script>
 
 <script>
 (function() {
@@ -1120,6 +1186,20 @@
     });
   }
 
+  function pickScMedia(done) {
+    var input = document.getElementById('scMediaInput');
+    if (!input) return;
+    input.value = '';
+    input.onchange = async function() {
+      var file = input.files && input.files[0];
+      input.onchange = null;
+      if (!file) return;
+      var dataUrl = await readFileAsDataUrl(file);
+      done(dataUrl);
+    };
+    input.click();
+  }
+
   async function renderLibrary() {
     certs = await dbGetAll();
     certs.sort(function(a, b) {
@@ -1130,6 +1210,7 @@
     });
     certListEl.innerHTML = '';
     certs.forEach(function(c) {
+      if (c.scTemplate) return;
       var totalMarks = (c.pages || []).reduce(function(s, p) { return s + (p.items ? p.items.length : 0); }, 0);
       var lastPage = c.pages && c.pages.length ? c.pages[c.pages.length - 1] : null;
       var thumbSrc = lastPage ? lastPage.src : '';
@@ -1169,6 +1250,26 @@
       }
       certListEl.appendChild(card);
     });
+    var scList = document.getElementById('scTemplateList');
+    if (scList) {
+      scList.innerHTML = '';
+      certs.filter(function(c) { return c.scTemplate; }).forEach(function(c) {
+        var card = document.createElement('div');
+        card.className = 'cert-card';
+        card.dataset.certId = c.id;
+        var lastPage = c.pages && c.pages.length ? c.pages[0] : null;
+        var thumbSrc = lastPage ? lastPage.src : '';
+        card.innerHTML =
+          '<div class="cert-thumb">' + (thumbSrc ? '<img src="' + thumbSrc + '" alt="">' : '') + '</div>' +
+          '<div class="cert-info">' +
+            '<div class="cert-name">' + escapeHtml(c.name) + '</div>' +
+            '<div class="cert-meta">' + escapeHtml(c.subtitle || ((c.pages || []).length + ' pages')) + '</div>' +
+          '</div>';
+        card.addEventListener('click', function() { openCert(c.id); });
+        scList.appendChild(card);
+      });
+    }
+    if (window.CertStudioScTemplates) window.CertStudioScTemplates.renderChecklist();
   }
 
   async function openCert(id) {
@@ -1429,9 +1530,23 @@
     (page.items || []).forEach(function(item) {
       var isSel = selected && selected.pageIdx === pageIdx && selected.itemId === item.id;
       var el = document.createElement('div');
-      el.className = 'mark' + (item.type === 'whiteout' ? ' mark-whiteout' : '') + (isSel ? ' selected' : '');
       el.dataset.itemId = item.id;
       el.dataset.pageIdx = String(pageIdx);
+
+      if (item.type === 'sc_field') {
+        if (window.CertStudioScTemplates) {
+          window.CertStudioScTemplates.renderScField(el, layer, pageIdx, item, {
+            pushUndo: pushUndo,
+            scheduleSave: scheduleSave,
+            renderPageItems: renderPageItems,
+            pickMedia: pickScMedia
+          });
+        }
+        layer.appendChild(el);
+        return;
+      }
+
+      el.className = 'mark' + (item.type === 'whiteout' ? ' mark-whiteout' : '') + (isSel ? ' selected' : '');
 
       var sc = item.scale || 1;
       var rot = item.rot || 0;
@@ -1638,7 +1753,7 @@
 
   function positionPill() {
     var item = getSelectedItem();
-    if (!item) { hidePill(); return; }
+    if (!item || item.type === 'sc_field') { hidePill(); return; }
     var el = pagesScroll.querySelector(
       '.mark[data-page-idx="' + selected.pageIdx + '"][data-item-id="' + selected.itemId + '"]'
     );
@@ -1956,7 +2071,7 @@
 
         for (var mi = 0; mi < items.length; mi++) {
           var it = items[mi];
-          if (it.type === 'whiteout') continue;
+          if (it.type === 'whiteout' || it.type === 'sc_field') continue;
           var px = (it.x / 100) * cw;
           var py = (it.y / 100) * ch;
           var sc = it.scale || 1;
@@ -2072,6 +2187,14 @@
           ctx.restore();
         }
 
+        if (window.CertStudioScTemplates) {
+          for (var si = 0; si < items.length; si++) {
+            if (items[si].type === 'sc_field') {
+              await window.CertStudioScTemplates.drawScField(ctx, items[si], cw, ch);
+            }
+          }
+        }
+
         var jpegDataUrl = canvas.toDataURL('image/jpeg', 0.90);
         var jpegBytes = await fetch(jpegDataUrl).then(function(r) { return r.arrayBuffer(); });
         var embedded = await pdfDoc.embedJpg(jpegBytes);
@@ -2171,6 +2294,7 @@
   (async function init() {
     try {
       await ensureSeeded();
+      if (window.CertStudioScTemplates) await window.CertStudioScTemplates.ensure();
       await renderLibrary();
       await openFromDeepLink();
     } catch (err) {
