@@ -326,95 +326,135 @@
     });
   }
 
-  function hitOverlaps(a, b) {
-    return !(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5);
+  function basePageWidth() {
+    var scroll = document.getElementById('pagesScroll');
+    var w = scroll ? scroll.clientWidth - 20 : 320;
+    return Math.max(220, Math.min(820, w));
   }
 
-  function placeHit(item, placed, W, H) {
-    // Keep every tap target 44x44. Larger visual boxes stay in place and can
-    // still be typed in; the measured hit area stays a non-overlapping pad.
-    var hitW = Math.min(44, W);
-    var hitH = Math.min(44, H);
-    var preferred = {
-      x: Math.max(0, Math.min(item.cx - hitW / 2, W - hitW)),
-      y: Math.max(0, Math.min(item.cy - hitH / 2, H - hitH)),
-      w: hitW,
-      h: hitH
-    };
-    var preferredBlocked = false;
-    for (var p = 0; p < placed.length; p++) {
-      if (hitOverlaps(preferred, placed[p])) { preferredBlocked = true; break; }
-    }
-    if (!preferredBlocked) return preferred;
-
-    var best = null;
-    var bestScore = Infinity;
-    var step = 4;
-    for (var y = 0; y <= H - hitH; y += step) {
-      for (var x = 0; x <= W - hitW; x += step) {
-        var cand = { x: x, y: y, w: hitW, h: hitH };
-        var blocked = false;
-        for (var i = 0; i < placed.length; i++) {
-          if (hitOverlaps(cand, placed[i])) { blocked = true; break; }
-        }
-        if (blocked) continue;
-        var dx = (x + hitW / 2) - item.cx;
-        var dy = (y + hitH / 2) - item.cy;
-        var score = dx * dx + dy * dy;
-        var covers = item.cx >= x && item.cx <= x + hitW && item.cy >= y && item.cy <= y + hitH;
-        if (covers) score -= 1000000;
-        if (score < bestScore) {
-          bestScore = score;
-          best = cand;
-        }
-      }
-    }
-    if (!best) {
-      best = {
-        x: Math.max(0, Math.min(item.vx, W - hitW)),
-        y: Math.max(0, Math.min(item.vy, H - hitH)),
-        w: hitW,
-        h: hitH
-      };
-    }
-    return best;
-  }
-
-  function layoutTapTargets(layer) {
-    if (!layer) return;
-    var W = layer.clientWidth;
-    var H = layer.clientHeight;
-    if (W < 44 || H < 44) return;
-    var wraps = Array.prototype.slice.call(layer.querySelectorAll('.sc-field-wrap'));
-    var items = wraps.map(function (el) {
+  function fieldMetrics(layer, W, H) {
+    return Array.prototype.slice.call(layer.querySelectorAll('.sc-field-wrap')).map(function (el) {
       var vx = Number(el.dataset.vx) / 100 * W;
       var vy = Number(el.dataset.vy) / 100 * H;
       var vw = Number(el.dataset.vw) / 100 * W;
       var vh = Number(el.dataset.vh) / 100 * H;
       return { el: el, vx: vx, vy: vy, vw: vw, vh: vh, cx: vx + vw / 2, cy: vy + vh / 2 };
     });
-    items.sort(function (a, b) { return a.vy - b.vy || a.vx - b.vx; });
-    var placed = [];
+  }
+
+  function zoomForFields(items, W, H) {
+    var scale = 1;
     items.forEach(function (item) {
-      var hit = placeHit(item, placed, W, H);
-      placed.push(hit);
-      item.el.style.left = hit.x + 'px';
-      item.el.style.top = hit.y + 'px';
-      item.el.style.width = hit.w + 'px';
-      item.el.style.height = hit.h + 'px';
+      if (item.vw > 0) scale = Math.max(scale, 44 / item.vw);
+      if (item.vh > 0) scale = Math.max(scale, 44 / item.vh);
+    });
+    for (var i = 0; i < items.length; i++) {
+      for (var j = i + 1; j < items.length; j++) {
+        var dx = items[i].cx - items[j].cx;
+        var dy = items[i].cy - items[j].cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0) scale = Math.max(scale, 44 / dist);
+      }
+    }
+    return scale;
+  }
+
+  function layoutTapTargets(layer) {
+    if (!layer) return;
+    var stage = layer.parentElement;
+    var wrap = stage && stage.parentElement;
+    if (!stage || !wrap) return;
+    var baseW = basePageWidth();
+    var baseH = baseW * 841.89 / 595.276;
+    var probe = fieldMetrics(layer, baseW, baseH);
+    if (!probe.length) return;
+    var scale = zoomForFields(probe, baseW, baseH);
+    var W = Math.ceil(baseW * scale);
+    wrap.style.width = W + 'px';
+    stage.style.width = W + 'px';
+    var H = layer.clientHeight || Math.ceil(baseH * scale);
+    W = layer.clientWidth || W;
+    var items = fieldMetrics(layer, W, H);
+    items.forEach(function (item) {
+      var hitW = Math.max(44, item.vw);
+      var hitH = Math.max(44, item.vh);
+      var left = item.cx - hitW / 2;
+      var top = item.cy - hitH / 2;
+      left = Math.max(0, Math.min(left, W - hitW));
+      top = Math.max(0, Math.min(top, H - hitH));
+      item.el.style.left = left + 'px';
+      item.el.style.top = top + 'px';
+      item.el.style.width = hitW + 'px';
+      item.el.style.height = hitH + 'px';
+      item.el.dataset.cx = String(item.cx);
+      item.el.dataset.cy = String(item.cy);
       var visual = item.el.querySelector('.sc-field-visual');
       if (visual) {
-        visual.style.left = (item.vx - hit.x) + 'px';
-        visual.style.top = (item.vy - hit.y) + 'px';
+        visual.style.left = (item.vx - left) + 'px';
+        visual.style.top = (item.vy - top) + 'px';
         visual.style.width = Math.max(item.vw, 8) + 'px';
         visual.style.height = Math.max(item.vh, 8) + 'px';
       }
       var tick = item.el.querySelector('.sc-check-tick');
       if (tick) {
-        tick.style.left = (item.vx - hit.x) + 'px';
-        tick.style.top = (item.vy - hit.y) + 'px';
+        tick.style.left = (item.vx - left) + 'px';
+        tick.style.top = (item.vy - top) + 'px';
+      }
+      var input = item.el.querySelector('.sc-field-input');
+      if (input) {
+        input.style.minHeight = '44px';
+        input.style.height = '100%';
       }
     });
+    bindNearestTap(layer);
+  }
+
+  function nearestField(layer, clientX, clientY) {
+    var rect = layer.getBoundingClientRect();
+    var x = clientX - rect.left;
+    var y = clientY - rect.top;
+    var best = null;
+    var bestDist = Infinity;
+    Array.prototype.forEach.call(layer.querySelectorAll('.sc-field-wrap'), function (el) {
+      var cx = Number(el.dataset.cx);
+      var cy = Number(el.dataset.cy);
+      var dx = x - cx;
+      var dy = y - cy;
+      var dist = dx * dx + dy * dy;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = el;
+      }
+    });
+    return best;
+  }
+
+  function bindNearestTap(layer) {
+    if (layer.dataset.nearestTap === '1') return;
+    layer.dataset.nearestTap = '1';
+    layer.addEventListener('click', function (e) {
+      if (layer.dataset.resolving === '1') return;
+      if (!layer.querySelector('.sc-field-wrap')) return;
+      var field = nearestField(layer, e.clientX, e.clientY);
+      if (!field) return;
+      var rect = layer.getBoundingClientRect();
+      var dx = (e.clientX - rect.left) - Number(field.dataset.cx);
+      var dy = (e.clientY - rect.top) - Number(field.dataset.cy);
+      if (Math.sqrt(dx * dx + dy * dy) > 22) return;
+      var kind = field.dataset.kind;
+      if (kind === 'check' || kind === 'media') {
+        var btn = field.querySelector('button');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        layer.dataset.resolving = '1';
+        btn.click();
+        layer.dataset.resolving = '0';
+        return;
+      }
+      var input = field.querySelector('.sc-field-input');
+      if (input) input.focus();
+    }, true);
   }
 
   function layoutAllTapTargets() {
