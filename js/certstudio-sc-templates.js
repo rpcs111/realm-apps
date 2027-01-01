@@ -207,6 +207,17 @@
     el.style.transform = 'none';
     el.style.position = 'absolute';
     el.dataset.kind = item.kind || 'text';
+    el.dataset.vx = String(item.x);
+    el.dataset.vy = String(item.y);
+    el.dataset.vw = String(item.w || 20);
+    el.dataset.vh = String(item.h || 4);
+
+    var visual = document.createElement('div');
+    visual.className = 'sc-field-visual';
+    visual.style.left = '0';
+    visual.style.top = '0';
+    visual.style.width = '100%';
+    visual.style.height = '100%';
 
     if (item.kind === 'check') {
       var btn = document.createElement('button');
@@ -227,7 +238,15 @@
         api.renderPageItems(pageIdx);
         api.scheduleSave();
       });
+      btn.style.position = 'absolute';
+      btn.style.inset = '0';
+      tick.style.position = 'absolute';
+      tick.style.left = '0';
+      tick.style.top = '0';
+      btn.appendChild(tick);
       el.appendChild(btn);
+      el.appendChild(visual);
+      visual.style.pointerEvents = 'none';
       return;
     }
 
@@ -236,11 +255,13 @@
       mediaBtn.type = 'button';
       mediaBtn.className = 'sc-media-hit';
       mediaBtn.setAttribute('aria-label', item.label || 'Add photo');
+      mediaBtn.style.position = 'absolute';
+      mediaBtn.style.inset = '0';
       if (item.src) {
         var img = document.createElement('img');
         img.src = item.src;
         img.alt = '';
-        mediaBtn.appendChild(img);
+        visual.appendChild(img);
       }
       mediaBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       mediaBtn.addEventListener('click', function (e) {
@@ -254,6 +275,7 @@
         });
       });
       el.appendChild(mediaBtn);
+      el.appendChild(visual);
       return;
     }
 
@@ -264,7 +286,7 @@
       cover.style.top = (((item.phY - item.y) / (item.h || 1)) * 100) + '%';
       cover.style.width = (((item.phW || 12) / (item.w || 1)) * 100) + '%';
       cover.style.height = (((item.phH || 3) / (item.h || 1)) * 100) + '%';
-      el.appendChild(cover);
+      visual.appendChild(cover);
     }
 
     var input = document.createElement(item.kind === 'date' ? 'input' : 'textarea');
@@ -295,8 +317,115 @@
       item.text = input.value;
       api.scheduleSave();
     });
-    el.appendChild(input);
+    visual.appendChild(input);
+    el.appendChild(visual);
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target === input) return;
+      e.stopPropagation();
+      input.focus();
+    });
   }
+
+  function hitOverlaps(a, b) {
+    return !(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5);
+  }
+
+  function placeHit(item, placed, W, H) {
+    // Keep every tap target 44x44. Larger visual boxes stay in place and can
+    // still be typed in; the measured hit area stays a non-overlapping pad.
+    var hitW = Math.min(44, W);
+    var hitH = Math.min(44, H);
+    var preferred = {
+      x: Math.max(0, Math.min(item.cx - hitW / 2, W - hitW)),
+      y: Math.max(0, Math.min(item.cy - hitH / 2, H - hitH)),
+      w: hitW,
+      h: hitH
+    };
+    var preferredBlocked = false;
+    for (var p = 0; p < placed.length; p++) {
+      if (hitOverlaps(preferred, placed[p])) { preferredBlocked = true; break; }
+    }
+    if (!preferredBlocked) return preferred;
+
+    var best = null;
+    var bestScore = Infinity;
+    var step = 4;
+    for (var y = 0; y <= H - hitH; y += step) {
+      for (var x = 0; x <= W - hitW; x += step) {
+        var cand = { x: x, y: y, w: hitW, h: hitH };
+        var blocked = false;
+        for (var i = 0; i < placed.length; i++) {
+          if (hitOverlaps(cand, placed[i])) { blocked = true; break; }
+        }
+        if (blocked) continue;
+        var dx = (x + hitW / 2) - item.cx;
+        var dy = (y + hitH / 2) - item.cy;
+        var score = dx * dx + dy * dy;
+        var covers = item.cx >= x && item.cx <= x + hitW && item.cy >= y && item.cy <= y + hitH;
+        if (covers) score -= 1000000;
+        if (score < bestScore) {
+          bestScore = score;
+          best = cand;
+        }
+      }
+    }
+    if (!best) {
+      best = {
+        x: Math.max(0, Math.min(item.vx, W - hitW)),
+        y: Math.max(0, Math.min(item.vy, H - hitH)),
+        w: hitW,
+        h: hitH
+      };
+    }
+    return best;
+  }
+
+  function layoutTapTargets(layer) {
+    if (!layer) return;
+    var W = layer.clientWidth;
+    var H = layer.clientHeight;
+    if (W < 44 || H < 44) return;
+    var wraps = Array.prototype.slice.call(layer.querySelectorAll('.sc-field-wrap'));
+    var items = wraps.map(function (el) {
+      var vx = Number(el.dataset.vx) / 100 * W;
+      var vy = Number(el.dataset.vy) / 100 * H;
+      var vw = Number(el.dataset.vw) / 100 * W;
+      var vh = Number(el.dataset.vh) / 100 * H;
+      return { el: el, vx: vx, vy: vy, vw: vw, vh: vh, cx: vx + vw / 2, cy: vy + vh / 2 };
+    });
+    items.sort(function (a, b) { return a.vy - b.vy || a.vx - b.vx; });
+    var placed = [];
+    items.forEach(function (item) {
+      var hit = placeHit(item, placed, W, H);
+      placed.push(hit);
+      item.el.style.left = hit.x + 'px';
+      item.el.style.top = hit.y + 'px';
+      item.el.style.width = hit.w + 'px';
+      item.el.style.height = hit.h + 'px';
+      var visual = item.el.querySelector('.sc-field-visual');
+      if (visual) {
+        visual.style.left = (item.vx - hit.x) + 'px';
+        visual.style.top = (item.vy - hit.y) + 'px';
+        visual.style.width = Math.max(item.vw, 8) + 'px';
+        visual.style.height = Math.max(item.vh, 8) + 'px';
+      }
+      var tick = item.el.querySelector('.sc-check-tick');
+      if (tick) {
+        tick.style.left = (item.vx - hit.x) + 'px';
+        tick.style.top = (item.vy - hit.y) + 'px';
+      }
+    });
+  }
+
+  function layoutAllTapTargets() {
+    document.querySelectorAll('.page-layer').forEach(function (layer) {
+      layoutTapTargets(layer);
+    });
+  }
+
+  window.addEventListener('resize', function () {
+    layoutAllTapTargets();
+  });
 
   async function drawScField(ctx, it, cw, ch) {
     if (it.kind === 'check') {
@@ -366,6 +495,7 @@
     ensure: ensureScTemplates,
     renderChecklist: renderChecklist,
     renderScField: renderScField,
+    layoutTapTargets: layoutTapTargets,
     drawScField: drawScField
   };
 })();
